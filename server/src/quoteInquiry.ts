@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { mailIsConfigured, sendMail } from './mailer.ts';
+import { mailIsConfigured, OWNER_NOTIFICATION_EMAIL, sendMail } from './mailer.ts';
 import { rateLimit } from './rateLimit.ts';
 import { ALLOWED_EXTENSIONS, isAllowedFileName } from './uploads.ts';
 import { ValidationError } from './validation.ts';
@@ -51,9 +51,11 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     res.status(503).json({ error: 'Offertformuläret är tillfälligt stängt. Mejla support@formlabb.se.' });
     return;
   }
+  const to = process.env.ADMIN_EMAIL?.trim() || 'support@formlabb.se';
   try {
     await sendMail({
-      to: process.env.ADMIN_EMAIL || 'support@formlabb.se',
+      to,
+      ...(to.toLowerCase() !== OWNER_NOTIFICATION_EMAIL ? { cc: OWNER_NOTIFICATION_EMAIL } : {}),
       replyTo: email,
       subject: 'Ny offertförfrågan om 3D-print',
       text: `En kund vill ha prisförslag. Det här är ingen beställning.\n\nE-post: ${email}\n\nBeskrivning:\n${description}`,

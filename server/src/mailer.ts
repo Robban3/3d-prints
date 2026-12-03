@@ -16,8 +16,11 @@ import { mailLayout, mailParagraphs } from './mailLayout.ts';
 const OUTBOX = () => resolve(process.env.MAIL_OUTBOX ?? 'data/utkorg');
 const FROM = () => process.env.MAIL_FROM ?? 'Formlabb.se <no-reply@formlabb.se>';
 
+export const OWNER_NOTIFICATION_EMAIL = 'rvdv1122@gmail.com';
+
 export interface Mail {
   to: string;
+  cc?: string;
   subject: string;
   text: string;
   html?: string;
@@ -78,6 +81,7 @@ export async function sendMail(mail: Mail): Promise<{ delivered: boolean; path?:
   const content = [
     `From: ${FROM()}`,
     `To: ${mail.to}`,
+    ...(mail.cc ? [`Cc: ${mail.cc}`] : []),
     `Subject: ${mail.subject}`,
     ...(mail.replyTo ? [`Reply-To: ${mail.replyTo}`] : []),
     'Content-Type: text/plain; charset=utf-8',
@@ -149,7 +153,7 @@ export function orderConfirmation(order: AnyOrder): Mail {
 
 /** Separate internal messages; customer confirmation never exposes staff recipients. */
 export function newOrderNotifications(order: AnyOrder): Mail[] {
-  return ['nygren.cn@gmail.com', 'rvdv1122@gmail.com'].map(to => ({
+  return ['nygren.cn@gmail.com', OWNER_NOTIFICATION_EMAIL].map(to => ({
     to,
     subject: `${order.payment?.test ? '[TEST] ' : ''}Ny order ${order.id} – Formlabb.se`,
     text: [

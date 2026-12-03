@@ -46,6 +46,7 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     const messages = await Promise.all(files.map(file => readFile(join(path, file), 'utf8')));
     assert.ok(messages.some(text => text.includes('To: verkstad@example.test') && text.includes('Reply-To: kund@example.test') && text.includes('Behöver två prototyper.')));
     assert.ok(messages.some(text => text.includes('multipart/mixed') && text.includes('prototyp.stl')));
+    assert.ok(messages.every(text => text.includes('Cc: rvdv1122@gmail.com')));
 
     const invalid = await fetch(url, { method: 'POST', body: form('inte-en-mejl') });
     assert.equal(invalid.status, 400);
@@ -58,11 +59,20 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     assert.ok((await rejected.json() as { fields: { model?: string } }).fields.model);
     assert.equal((await readdir(path)).length, 2);
 
+    process.env.ADMIN_EMAIL = 'RVDV1122@gmail.com';
+    const sameMailbox = await fetch(url, { method: 'POST', body: form() });
+    assert.equal(sameMailbox.status, 201);
+    const newFiles = (await readdir(path)).filter(file => !files.includes(file));
+    assert.equal(newFiles.length, 1);
+    const singleCopy = await readFile(join(path, newFiles[0]!), 'utf8');
+    assert.match(singleCopy, /^To: RVDV1122@gmail\.com$/m);
+    assert.doesNotMatch(singleCopy, /^Cc:/m);
+
     const notConfigured = form();
     process.env.NODE_ENV = 'production';
     const unavailable = await fetch(url, { method: 'POST', body: notConfigured });
     assert.equal(unavailable.status, 503);
-    assert.equal((await readdir(path)).length, 2);
+    assert.equal((await readdir(path)).length, 3);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await rm(path, { recursive: true, force: true });
