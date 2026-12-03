@@ -77,14 +77,15 @@ export function HomePage() {
         <div className="workshop-content">
           <div className="custom-pitch">
             <h2>
-              Har du en egen design?
+              3D-print på beställning
               <br />
-              <span className="accent-text">Vi printar den åt dig.</span>
+              <span className="accent-text">i Göteborg</span>
             </h2>
             <p className="muted">
-              Ladda upp din 3D-fil så får du en offert direkt. Välj material, färg och kvalitet – vi
-              tar hand om resten.
+              Behöver du en reservdel, en prototyp eller en liten serie? Vi 3D-printar i vår egen
+              verkstad. Ladda upp en 3D-fil eller beskriv vad du behöver, så återkommer vi med ett prisförslag.
             </p>
+            <Link className="btn" to="/egen-print?offert=1">Få prisförslag</Link>
           </div>
 
           <div>

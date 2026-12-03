@@ -22,6 +22,7 @@ export interface Mail {
   text: string;
   html?: string;
   replyTo?: string;
+  attachments?: { filename: string; content: Buffer }[];
 }
 
 let transport: Transporter | null | undefined;
@@ -67,6 +68,13 @@ export async function sendMail(mail: Mail): Promise<{ delivered: boolean; path?:
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const safe = mail.to.replace(/[^\w.@-]/g, '_');
   const path = join(OUTBOX(), `${stamp}-${safe}.eml`);
+  if (mail.attachments?.length) {
+    const preview = nodemailer.createTransport({ streamTransport: true, buffer: true });
+    const result = await preview.sendMail({ from: FROM(), ...mail });
+    // The local outbox stores the entire MIME message, including the model.
+    await writeFile(path, result.message.toString('utf8'), 'utf8');
+    return { delivered: false, path };
+  }
   const content = [
     `From: ${FROM()}`,
     `To: ${mail.to}`,

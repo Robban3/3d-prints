@@ -19,6 +19,7 @@ import { pathParam } from './http.ts';
 import { release, reserve, stockLevels } from './stock.ts';
 import { orderConfirmation, newOrderNotifications, sendMail } from './mailer.ts';
 import { rateLimit } from './rateLimit.ts';
+import { quoteInquiry } from './quoteInquiry.ts';
 import {
   KlarnaError,
   createSession,
@@ -42,6 +43,7 @@ api.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/orders/')) res.set('Cache-Control', 'private, no-store');
   next();
 });
+api.use(quoteInquiry);
 
 const orderLimit = rateLimit({
   name: 'orders',

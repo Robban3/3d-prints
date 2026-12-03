@@ -137,7 +137,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${BASE}${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      headers: { ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers },
     });
   } catch {
     throw new ApiError('Kunde inte nå servern. Kontrollera din uppkoppling.', 0);
@@ -152,6 +152,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(body.error ?? 'Något gick fel', response.status, body.fields ?? {});
   }
   return payload as T;
+}
+
+export async function sendQuoteInquiry(data: FormData): Promise<{ ok: true }> {
+  const result = await request<{ ok: true } | null>('/quote-inquiries', { method: 'POST', body: data });
+  if (result?.ok !== true) throw new ApiError('Förfrågan kunde inte bekräftas. Försök igen eller mejla support@formlabb.se.', 502);
+  return result;
 }
 
 export function fetchConfig(): Promise<ShopConfig> {

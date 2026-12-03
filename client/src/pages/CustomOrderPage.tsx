@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { QuoteInquiry } from './QuoteInquiry';
 import { CustomerForm } from '../components/CustomerForm';
 import { UploadDropzone } from '../components/UploadDropzone';
 import { PageHeader } from '../components/PageHeader';
@@ -42,6 +43,11 @@ const volumePresets = [
 ];
 
 export function CustomOrderPage() {
+  const { search } = useLocation();
+  return new URLSearchParams(search).get('offert') === '1' ? <QuoteInquiry /> : <CustomPrintOrder />;
+}
+
+function CustomPrintOrder() {
   const navigate = useNavigate();
   const config = useAsync(() => fetchConfig(), []);
   const location = useLocation();
@@ -144,6 +150,11 @@ export function CustomOrderPage() {
       />
       <section className="section">
         <div className="container">
+          <div className="panel stack" style={{ marginBottom: 22, gap: 8 }}>
+            <h2>Vill du ha pris innan du beställer?</h2>
+            <p>Beskriv vad du behöver. Vi återkommer via mejl. Ingen adress eller 3D-fil krävs.</p>
+            <div><Link className="btn" to="/egen-print?offert=1">Få prisförslag</Link></div>
+          </div>
           <form className="cart-layout" onSubmit={submit} noValidate>
             <div className="stack" style={{ gap: 22 }}>
               <div className="panel">

@@ -18,7 +18,7 @@ const pages: Record<string, [string, string]> = {
   '/': ['Formlabb – 3D-printade produkter och egna printjobb', 'Formlabb printar egendesignade 3D-produkter för hem och kontor – och tar emot dina egna filer för print på beställning.'],
   '/produkter': ['Produkter | Formlabb', 'Upptäck Formlabbs 3D-printade produkter för hem och kontor.'],
   '/fyndhornan': ['Fyndhörnan | Formlabb', 'Upptäck aktuella erbjudanden hos Formlabb.'],
-  '/egen-print': ['Beställ egen 3D-print | Formlabb', 'Ladda upp din modell och beställ ett eget printjobb hos Formlabb.'],
+  '/egen-print': ['3D-print på beställning i Göteborg | Formlabb', 'Få prisförslag på 3D-printade reservdelar, prototyper och små serier. Beskriv vad du behöver eller bifoga en 3D-fil.'],
   '/litofan': ['Litofan | Formlabb', 'Skapa en personlig litofan från ditt foto.'],
   '/om-oss': ['Om oss | Formlabb', 'Läs om Formlabb, frakt, returer och vanliga frågor.'],
   '/material': ['Material | Formlabb', 'Läs om materialen för våra 3D-printade produkter.'],
