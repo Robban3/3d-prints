@@ -37,6 +37,7 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     assert.equal(noFile.headers.get('cache-control'), 'private, no-store');
 
     const withFile = form();
+    withFile.set('description', 'En prototyp <med kant>.\nTack & hej!');
     withFile.set('model', new Blob(['solid quote-test\nendsolid quote-test']), 'prototyp.stl');
     const attached = await fetch(url, { method: 'POST', body: withFile });
     assert.equal(attached.status, 201);
@@ -44,7 +45,17 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     const files = await readdir(path);
     assert.equal(files.length, 2);
     const messages = await Promise.all(files.map(file => readFile(join(path, file), 'utf8')));
-    assert.ok(messages.some(text => text.includes('To: verkstad@example.test') && text.includes('Reply-To: kund@example.test') && text.includes('Behöver två prototyper.')));
+    const decoded = messages.map(raw => Buffer.from(raw.replace(/=\r?\n/g, '')
+      .replace(/=([0-9A-F]{2})/g, (_, byte: string) => String.fromCharCode(parseInt(byte, 16))), 'binary').toString('utf8'));
+    for (const raw of messages) {
+      assert.match(raw, /^To: verkstad@example\.test$/m);
+      assert.match(raw, /^Reply-To: kund@example\.test$/m);
+      assert.match(raw, /Content-Type: text\/plain/);
+      assert.match(raw, /Content-Type: text\/html/);
+    }
+    assert.ok(decoded.every(text => text.includes('FORMLABB') && text.includes('Svara på det här mejlet för att kontakta kunden.')));
+    assert.ok(decoded.some(text => text.includes('Behöver två prototyper.') && text.includes('Ingen fil bifogad')));
+    assert.ok(decoded.some(text => text.includes('En prototyp &lt;med kant&gt;.<br>Tack &amp; hej!')));
     assert.ok(messages.some(text => text.includes('multipart/mixed') && text.includes('prototyp.stl')));
     assert.ok(messages.every(text => text.includes('Cc: rvdv1122@gmail.com')));
 

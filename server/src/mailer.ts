@@ -60,7 +60,7 @@ export function resetMailer(): void {
   transport = undefined;
 }
 
-export async function sendMail(mail: Mail): Promise<{ delivered: boolean; path?: string }> {
+export async function sendMail(mail: Mail, options?: { htmlPreview?: boolean }): Promise<{ delivered: boolean; path?: string }> {
   const smtp = smtpTransport();
   if (smtp) {
     await smtp.sendMail({ from: FROM(), replyTo: 'Formlabb.se <support@formlabb.se>', ...mail });
@@ -71,10 +71,10 @@ export async function sendMail(mail: Mail): Promise<{ delivered: boolean; path?:
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const safe = mail.to.replace(/[^\w.@-]/g, '_');
   const path = join(OUTBOX(), `${stamp}-${safe}.eml`);
-  if (mail.attachments?.length) {
+  if (options?.htmlPreview || mail.attachments?.length) {
     const preview = nodemailer.createTransport({ streamTransport: true, buffer: true });
     const result = await preview.sendMail({ from: FROM(), ...mail });
-    // The local outbox stores the entire MIME message, including the model.
+    // Preserve the complete MIME preview, including HTML and any model.
     await writeFile(path, result.message.toString('utf8'), 'utf8');
     return { delivered: false, path };
   }

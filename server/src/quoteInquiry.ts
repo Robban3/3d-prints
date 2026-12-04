@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { mailIsConfigured, OWNER_NOTIFICATION_EMAIL, sendMail } from './mailer.ts';
+import { escapeMail, mailLayout } from './mailLayout.ts';
 import { rateLimit } from './rateLimit.ts';
 import { ALLOWED_EXTENSIONS, isAllowedFileName } from './uploads.ts';
 import { ValidationError } from './validation.ts';
@@ -52,15 +53,25 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     return;
   }
   const to = process.env.ADMIN_EMAIL?.trim() || 'support@formlabb.se';
+  const title = 'Ny offertförfrågan om 3D-print';
+  const notice = 'En kund vill ha prisförslag. Det här är ingen beställning.';
+  const model = file ? file.originalname : 'Ingen fil bifogad';
+  const body = [
+    `<p style="margin:0 0 20px">${notice}</p>`,
+    `<p style="margin:0 0 16px"><strong>Kundens e-post</strong><br>${escapeMail(email)}</p>`,
+    `<p style="margin:0 0 16px"><strong>Beskrivning</strong><br>${escapeMail(description).replace(/\r\n?|\n/g, '<br>')}</p>`,
+    `<p style="margin:0"><strong>3D-fil</strong><br>${escapeMail(model)}</p>`,
+  ].join('');
   try {
     await sendMail({
       to,
       ...(to.toLowerCase() !== OWNER_NOTIFICATION_EMAIL ? { cc: OWNER_NOTIFICATION_EMAIL } : {}),
       replyTo: email,
-      subject: 'Ny offertförfrågan om 3D-print',
-      text: `En kund vill ha prisförslag. Det här är ingen beställning.\n\nE-post: ${email}\n\nBeskrivning:\n${description}`,
+      subject: title,
+      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\n3D-fil: ${model}\n\nSvara på det här mejlet för att kontakta kunden.`,
+      html: mailLayout('OFFERTFÖRFRÅGAN', title, body, undefined, { internal: true }),
       ...(file ? { attachments: [{ filename: file.originalname, content: file.buffer }] } : {}),
-    });
+    }, { htmlPreview: true });
   } catch {
     res.status(502).json({ error: 'Förfrågan gick inte att skicka. Försök igen eller mejla support@formlabb.se.' });
     return;
