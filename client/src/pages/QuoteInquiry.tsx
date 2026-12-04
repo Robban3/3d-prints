@@ -5,6 +5,13 @@ import { PageHeader } from '../components/PageHeader';
 import { ApiError, sendQuoteInquiry } from '../lib/api';
 
 const fileTypes = '.stl,.obj,.3mf,.step,.stp,.f3d';
+const photoTypes = '.png,.jpg,.jpeg,image/png,image/jpeg';
+const photoViews = [
+  ['photoFront', 'Framifrån'],
+  ['photoBack', 'Bakifrån'],
+  ['photoLeft', 'Vänster'],
+  ['photoRight', 'Höger'],
+] as const;
 
 export function QuoteInquiry() {
   const [busy, setBusy] = useState(false);
@@ -21,16 +28,24 @@ export function QuoteInquiry() {
     event.preventDefault();
     if (busy) return;
 
-    const data = new FormData(event.currentTarget);
-    const model = data.get('model');
+    const form = event.currentTarget;
+    const data = new FormData(form);
     setError('');
     setFields({});
-    if (model instanceof File) {
-      if (!model.name) data.delete('model');
-      else if (!model.size || model.size > 8 * 1024 * 1024) {
-        setFields({ model: 'Filen får inte vara tom eller större än 8 MB.' });
-        return;
-      }
+    const fileErrors: Record<string, string> = {};
+    for (const [field, limit] of [['model', 8], ...photoViews.map(([name]) => [name, 4] as const)] as const) {
+      const input = form.elements.namedItem(field);
+      const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+      if (!file?.name) data.delete(field);
+      else if (!file.size || file.size > limit * 1024 * 1024) {
+        fileErrors[field] = `Filen får inte vara tom eller större än ${limit} MB.`;
+      } else if (field !== 'model' && !/\.(png|jpe?g)$/i.test(file.name)) {
+        fileErrors[field] = 'Välj en PNG- eller JPG-bild.';
+      } else data.set(field, file);
+    }
+    if (Object.keys(fileErrors).length) {
+      setFields(fileErrors);
+      return;
     }
 
     setBusy(true);
@@ -81,6 +96,13 @@ export function QuoteInquiry() {
                   hint="Högst 8 MB. Har du en större fil? Skicka förfrågan utan fil så kan vi komma överens om hur du skickar den."
                   error={fields.model}
                 />
+                <fieldset className="stack" style={{ minWidth: 0, border: 0, margin: 0, padding: 0, gap: 12 }}>
+                  <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Referensbilder (valfritt)</legend>
+                  <p className="dim">Har du ingen 3D-fil? Skicka gärna foton rakt framifrån, bakifrån och från båda sidor, så kan vi bedöma om delen går att modellera. Lägg gärna en linjal bredvid delen på en bild eller ange ett mått ovan. PNG eller JPG, högst 4 MB per bild.</p>
+                  {photoViews.map(([name, label]) => (
+                    <TextField key={name} name={name} label={label} type="file" accept={photoTypes} error={fields[name]} />
+                  ))}
+                </fieldset>
                 <p className="dim">Vi använder dina uppgifter för att svara på förfrågan. <Link to="/integritet">Så hanterar vi personuppgifter.</Link></p>
                 {error && <p className="notice notice-error" role="alert">{error}</p>}
                 <button className="btn" type="submit" disabled={busy}>

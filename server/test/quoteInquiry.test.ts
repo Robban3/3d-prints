@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import express from 'express';
+import sharp from 'sharp';
 import { api } from '../src/routes.ts';
 import { ValidationError } from '../src/validation.ts';
 
@@ -15,6 +16,7 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
   process.env.ADMIN_EMAIL = 'verkstad@example.test';
 
   const app = express();
+  app.set('trust proxy', 'loopback');
   app.use('/api', api);
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     res.status(error instanceof ValidationError ? 400 : 500).json({ fields: (error as ValidationError).fields });
@@ -79,11 +81,47 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     assert.match(singleCopy, /^To: RVDV1122@gmail\.com$/m);
     assert.doesNotMatch(singleCopy, /^Cc:/m);
 
+    process.env.ADMIN_EMAIL = 'verkstad@example.test';
+    const allViews = form();
+    allViews.set('model', new Blob(['solid quote-test\nendsolid quote-test']), 'prototyp.stl');
+    const pixel = { create: { width: 4, height: 4, channels: 3 as const, background: '#183d2d' } };
+    const png = new Uint8Array(await sharp(pixel).png().toBuffer());
+    const jpeg = new Uint8Array(await sharp(pixel).jpeg().toBuffer());
+    for (const [view, bytes, extension] of [
+      ['photoFront', png, 'PNG'], ['photoBack', jpeg, 'jpeg'],
+      ['photoLeft', png, 'png'], ['photoRight', jpeg, 'jpg'],
+    ] as const) {
+      allViews.set(view, new Blob([bytes]), `referens.${extension}`);
+    }
+    const allBefore = await readdir(path);
+    assert.equal((await fetch(url, { method: 'POST', body: allViews })).status, 201);
+    const photoMailFile = (await readdir(path)).filter(file => !allBefore.includes(file));
+    assert.equal(photoMailFile.length, 1);
+    const photoMail = await readFile(join(path, photoMailFile[0]!), 'utf8');
+    for (const name of ['prototyp.stl', 'framifran.png', 'bakifran.jpg', 'vanster.png', 'hoger.jpg']) {
+      assert.ok(photoMail.includes(`filename=${name}`), name);
+    }
+    assert.match(photoMail, /^Cc: rvdv1122@gmail\.com$/m);
+    assert.ok(photoMail.includes('Content-Type: image/png'));
+    assert.ok(photoMail.includes('Content-Type: image/jpeg'));
+
+    const fakePhoto = form();
+    fakePhoto.set('photoFront', new Blob(['Not a PNG'], { type: 'image/png' }), 'foto.png');
+    const rejectedPhoto = await fetch(url, { method: 'POST', body: fakePhoto });
+    assert.equal(rejectedPhoto.status, 400);
+    assert.ok((await rejectedPhoto.json() as { fields: { photoFront?: string } }).fields.photoFront);
+
+    const bigPhoto = form();
+    bigPhoto.set('photoRight', new Blob([new Uint8Array(4 * 1024 * 1024 + 1)]), 'foto.jpg');
+    const rejectedBig = await fetch(url, { method: 'POST', body: bigPhoto });
+    assert.equal(rejectedBig.status, 400);
+    assert.match((await rejectedBig.json() as { fields: { photoRight: string } }).fields.photoRight, /4 MB/);
+
     const notConfigured = form();
     process.env.NODE_ENV = 'production';
-    const unavailable = await fetch(url, { method: 'POST', body: notConfigured });
+    const unavailable = await fetch(url, { method: 'POST', body: notConfigured, headers: { 'X-Forwarded-For': '192.0.2.3' } });
     assert.equal(unavailable.status, 503);
-    assert.equal((await readdir(path)).length, 3);
+    assert.equal((await readdir(path)).length, 4);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await rm(path, { recursive: true, force: true });

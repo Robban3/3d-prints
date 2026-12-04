@@ -1,15 +1,38 @@
 import { Router } from 'express';
 import multer from 'multer';
+import sharp from 'sharp';
 import { mailIsConfigured, OWNER_NOTIFICATION_EMAIL, sendMail } from './mailer.ts';
 import { escapeMail, mailLayout } from './mailLayout.ts';
 import { rateLimit } from './rateLimit.ts';
-import { ALLOWED_EXTENSIONS, isAllowedFileName } from './uploads.ts';
+import { ALLOWED_EXTENSIONS, extensionOf, isAllowedFileName } from './uploads.ts';
 import { ValidationError } from './validation.ts';
+
+const photoViews = [
+  { field: 'photoFront', label: 'Framifrån', name: 'framifran' },
+  { field: 'photoBack', label: 'Bakifrån', name: 'bakifran' },
+  { field: 'photoLeft', label: 'Vänster', name: 'vanster' },
+  { field: 'photoRight', label: 'Höger', name: 'hoger' },
+] as const;
+const maxPhoto = 4 * 1024 * 1024;
+const maxPixels = 40_000_000;
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const jpegSignature = Buffer.from([255, 216, 255]);
+
+async function photoFormat(photo: Express.Multer.File): Promise<'png' | 'jpeg' | null> {
+  const ext = extensionOf(photo.originalname);
+  const format = ext === '.png' && photo.buffer.subarray(0, 8).equals(pngSignature) ? 'png'
+    : (ext === '.jpg' || ext === '.jpeg') && photo.buffer.subarray(0, 3).equals(jpegSignature) ? 'jpeg' : null;
+  if (!format) return null;
+  try {
+    const meta = await sharp(photo.buffer, { limitInputPixels: maxPixels }).metadata();
+    return meta.format === format && meta.width && meta.height && meta.width * meta.height <= maxPixels ? format : null;
+  } catch { return null; }
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 2, files: 1 },
-}).single('model');
+  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 2, files: 5, parts: 8 },
+}).fields([{ name: 'model', maxCount: 1 }, ...photoViews.map(({ field }) => ({ name: field, maxCount: 1 }))]);
 const limit = rateLimit({
   name: 'quote-inquiry',
   windowMs: 60 * 60 * 1000,
@@ -30,7 +53,8 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
   upload(req, res, (error: unknown) => {
     if (!error) { next(); return; }
     if (error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE') {
-      next(new ValidationError({ model: 'Filen får vara högst 8 MB.' }));
+      const field = error.field ?? 'model';
+      next(new ValidationError({ [field]: field === 'model' ? '3D-filen får vara högst 8 MB.' : 'Bilden får vara högst 4 MB.' }));
       return;
     }
     res.status(400).json({ error: 'Formuläret eller filen kunde inte läsas. Försök igen.' });
@@ -38,7 +62,8 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
 }, async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
-  const file = req.file;
+  const files = req.files as Record<string, Express.Multer.File[]> | undefined;
+  const file = files?.model?.[0];
   const fields: Record<string, string> = {};
   if (email.length > 254 || !/^[^\s@<>,;:"()\\]+@[^\s@<>,;:"()\\]+\.[^\s@<>,;:"()\\]{2,}$/.test(email))
     fields.email = 'Ange en giltig e-postadress.';
@@ -46,6 +71,21 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     fields.description = 'Beskriv vad du behöver med 10–2 000 tecken.';
   if (file && (!file.size || !isAllowedFileName(file.originalname)))
     fields.model = `Bifoga en 3D-fil i något av dessa format: ${ALLOWED_EXTENSIONS.join(', ')}.`;
+  const photos: { label: string; filename: string; content: Buffer; contentType: string }[] = [];
+  for (const { field, label, name } of photoViews) {
+    const photo = files?.[field]?.[0];
+    if (!photo) continue;
+    if (!photo.size || photo.size > maxPhoto) {
+      fields[field] = 'Bilden får inte vara tom eller större än 4 MB.';
+      continue;
+    }
+    const format = await photoFormat(photo);
+    if (!format) {
+      fields[field] = 'Välj en giltig PNG- eller JPG-bild på högst 40 megapixlar.';
+      continue;
+    }
+    photos.push({ label, filename: `${name}.${format === 'jpeg' ? 'jpg' : 'png'}`, content: photo.buffer, contentType: `image/${format}` });
+  }
   if (Object.keys(fields).length) throw new ValidationError(fields);
 
   if (process.env.NODE_ENV === 'production' && !mailIsConfigured()) {
@@ -56,11 +96,17 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
   const title = 'Ny offertförfrågan om 3D-print';
   const notice = 'En kund vill ha prisförslag. Det här är ingen beställning.';
   const model = file ? file.originalname : 'Ingen fil bifogad';
+  const views = photos.length ? photos.map(({ label, filename }) => `${label}: ${filename}`) : ['Inga bilder bifogade'];
+  const attachments = [
+    ...(file ? [{ filename: file.originalname, content: file.buffer }] : []),
+    ...photos.map(({ filename, content, contentType }) => ({ filename, content, contentType })),
+  ];
   const body = [
     `<p style="margin:0 0 20px">${notice}</p>`,
     `<p style="margin:0 0 16px"><strong>Kundens e-post</strong><br>${escapeMail(email)}</p>`,
     `<p style="margin:0 0 16px"><strong>Beskrivning</strong><br>${escapeMail(description).replace(/\r\n?|\n/g, '<br>')}</p>`,
-    `<p style="margin:0"><strong>3D-fil</strong><br>${escapeMail(model)}</p>`,
+    `<p style="margin:0 0 16px"><strong>3D-fil</strong><br>${escapeMail(model)}</p>`,
+    `<p style="margin:0"><strong>Referensbilder</strong><br>${views.map(escapeMail).join('<br>')}</p>`,
   ].join('');
   try {
     await sendMail({
@@ -68,9 +114,9 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
       ...(to.toLowerCase() !== OWNER_NOTIFICATION_EMAIL ? { cc: OWNER_NOTIFICATION_EMAIL } : {}),
       replyTo: email,
       subject: title,
-      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\n3D-fil: ${model}\n\nSvara på det här mejlet för att kontakta kunden.`,
+      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\n3D-fil: ${model}\n\nReferensbilder:\n${views.join('\n')}\n\nSvara på det här mejlet för att kontakta kunden.`,
       html: mailLayout('OFFERTFÖRFRÅGAN', title, body, undefined, { internal: true }),
-      ...(file ? { attachments: [{ filename: file.originalname, content: file.buffer }] } : {}),
+      ...(attachments.length ? { attachments } : {}),
     }, { htmlPreview: true });
   } catch {
     res.status(502).json({ error: 'Förfrågan gick inte att skicka. Försök igen eller mejla support@formlabb.se.' });

@@ -27,3 +27,26 @@ it('går från beställningssidan till det korta offertformuläret och skickar u
   await user.click(screen.getByRole('link', { name: 'Till det vanliga beställningsformuläret' }));
   expect(screen.getByLabelText('Gatuadress')).toBeInTheDocument();
 });
+
+it('skickar valda referensbilder i separata fält och låter övriga vinklar vara frivilliga', async () => {
+  vi.mocked(sendQuoteInquiry).mockClear();
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/egen-print?offert=1']}><CustomOrderPage /></MemoryRouter>);
+  expect(screen.getByRole('group', { name: 'Referensbilder (valfritt)' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Bakifrån')).toBeInTheDocument();
+  expect(screen.getByLabelText('Vänster')).toBeInTheDocument();
+  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag vill modellera delen från bilder.');
+  const front = new File(['bild'], 'front.png', { type: 'image/png' });
+  const right = new File(['bild'], 'right.jpg', { type: 'image/jpeg' });
+  await user.upload(screen.getByLabelText('Framifrån'), front);
+  await user.upload(screen.getByLabelText('Höger'), right);
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
+  const data = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
+  expect((data.get('photoFront') as File).name).toBe('front.png');
+  expect((data.get('photoRight') as File).name).toBe('right.jpg');
+  expect(data.has('photoBack')).toBe(false);
+  expect(data.has('photoLeft')).toBe(false);
+  expect(data.has('model')).toBe(false);
+});
