@@ -1,0 +1,6 @@
+import type { Product } from '../types';
+
+// This unreleased model is a storefront preview, not a preorder.
+export function isComingSoonProduct(product: Pick<Product, 'slug'>): boolean {
+  return product.slug === 'bergstemplet-dekorskulptur';
+}

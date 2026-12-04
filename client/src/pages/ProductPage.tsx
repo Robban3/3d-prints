@@ -1,3 +1,4 @@
+import { isComingSoonProduct } from '../lib/productAvailability';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
@@ -63,6 +64,7 @@ export function ProductPage() {
     );
   }
 
+  const comingSoon = isComingSoonProduct(product);
   const size = product.sizes?.find((entry) => entry.id === sizeId) ?? product.sizes?.[0];
   const articleNumber = product.articles?.find(entry => entry.color === color && (entry.size ?? '') === (size?.id ?? ''))?.articleNumber ?? product.articleNumber;
   const unitPrice = productPrice(product, size?.priceDelta ?? 0).price;
@@ -76,7 +78,7 @@ export function ProductPage() {
   const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization) : null;
 
   function addToCart(goToCart: boolean) {
-    if (!product) return;
+    if (!product || comingSoon) return;
     if (nameError) { setNameTouched(true); document.getElementById('ornament-name')?.focus(); return; }
     add({
       productId: product.id,
@@ -117,7 +119,7 @@ export function ProductPage() {
                   <tr>
                     <th>Material</th>
                     <td>
-                      {product.material.toUpperCase()} {product.finish}
+                      {comingSoon ? 'Fastställs inför produktion' : `${product.material.toUpperCase()} ${product.finish}`}
                     </td>
                   </tr>
                   <tr>
@@ -136,7 +138,7 @@ export function ProductPage() {
                   </tr>
                   <tr>
                     <th>Lagerstatus</th>
-                    <td>{product.stock} st i lager</td>
+                    <td>{comingSoon ? 'Kommande' : `${product.stock} st i lager`}</td>
                   </tr>
                 </tbody>
               </table>
@@ -150,7 +152,7 @@ export function ProductPage() {
             <div>
               <div className="row">
                 <span className="badge badge-accent">
-                  {product.material.toUpperCase()} {product.finish}
+                  {comingSoon ? 'Beställningsvara' : `${product.material.toUpperCase()} ${product.finish}`}
                 </span>
                 {product.reviewCount > 0 && <Rating value={product.rating} count={product.reviewCount} />}
               </div>
@@ -171,6 +173,13 @@ export function ProductPage() {
               ))}
             </ul>
 
+            {comingSoon ? (
+              <div className="panel stack">
+                <p><strong>Kommande – kan inte beställas ännu</strong></p>
+                <div className="price">{formatPrice(unitPrice)}</div>
+                <p>Leveranstid meddelas vid förfrågan.</p>
+              </div>
+            ) : <>
             <div className="panel">
               <div className="stack" style={{ gap: 20 }}>
                 {productPrice(product, size?.priceDelta ?? 0).sale && <div className="sale-detail"><span className="badge">Fyndhörnan · −{product.discountPercent} %</span><ProductPrice product={product} delta={size?.priceDelta ?? 0} /></div>}
@@ -275,8 +284,7 @@ export function ProductPage() {
                 </div>
                 {added && <p className="notice notice-success">Tillagd i varukorgen.</p>}
                 <p className="dim" style={{ margin: 0, fontSize: '0.86rem' }}>
-                  Printas på beställning i vår verkstad · Skickas inom 1–3 arbetsdagar · Fri frakt
-                  över 699 kr
+                  Leveranstiden varierar mellan produkter och meddelas vid beställning. Fri frakt över 699 kr.
                 </p>
               </div>
             </div>
@@ -291,6 +299,7 @@ export function ProductPage() {
                 Beställ en egen variant
               </Link>
             </div>
+            </>}
           </div>
         </div>
 

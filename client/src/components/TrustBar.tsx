@@ -3,7 +3,7 @@ import type { IconName } from './Icon';
 
 const items: Array<{ icon: IconName; text: string }> = [
   { icon: 'truck', text: 'Fri frakt över 699 kr' },
-  { icon: 'clock', text: '1–3 dagars produktion' },
+  { icon: 'clock', text: 'Leveranstid efter produkt' },
   { icon: 'return', text: '30 dagars öppet köp' },
   { icon: 'card', text: 'Säker betalning med Klarna' },
 ];

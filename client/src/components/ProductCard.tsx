@@ -7,9 +7,11 @@ import { useCart } from '../lib/cart';
 import type { Product } from '../types';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from './ProductPrice';
+import { isComingSoonProduct } from '../lib/productAvailability';
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
+  const comingSoon = isComingSoonProduct(product);
   const [added, setAdded] = useState(false);
   useEffect(() => {
     if (!added) return;
@@ -18,6 +20,7 @@ export function ProductCard({ product }: { product: Product }) {
   }, [added]);
 
   function quickAdd() {
+    if (comingSoon) return;
     // Snabbköpet lägger till standardvarianten; färg och storlek ändras på produktsidan.
     add({
       productId: product.id,
@@ -39,19 +42,19 @@ export function ProductCard({ product }: { product: Product }) {
       <Link to={`/produkter/${product.slug}`} className="art" tabIndex={-1} aria-hidden="true">
         <ProductImage product={{ ...product, image: selectedProductImage(product) }} />
         {productPrice(product).sale && <span className="flag sale-flag">−{product.discountPercent} %</span>}
-        {product.stock > 0 && product.stock <= 20 && <span className="flag flag-warn">Få kvar</span>}
-        {product.stock <= 0 && product.specificationsPending && <span className="flag">Kommer snart</span>}
+        {!comingSoon && product.stock > 0 && product.stock <= 20 && <span className="flag flag-warn">Få kvar</span>}
+        {!comingSoon && product.stock <= 0 && product.specificationsPending && <span className="flag">Kommer snart</span>}
       </Link>
       <div className="body">
         <h3>
           <Link to={`/produkter/${product.slug}`}>{product.name}</Link>
         </h3>
         <p className="sub">
-          {product.material.toUpperCase()} {product.finish}
+          {comingSoon ? 'Beställningsvara · Kommande' : `${product.material.toUpperCase()} ${product.finish}`}
         </p>
         <div className="price-row">
           <ProductPrice product={product} delta={product.sizes?.[0]?.priceDelta ?? 0} />
-          {['namnornament', 'var-forsta-jul'].includes(product.slug) ? (
+          {!comingSoon && (['namnornament', 'var-forsta-jul'].includes(product.slug) ? (
             <Link className="add-btn" to={`/produkter/${product.slug}`} aria-label={`Välj personlig text till ${product.name}`}>
               <Icon name="bag" size={17} />
             </Link>
@@ -63,7 +66,7 @@ export function ProductCard({ product }: { product: Product }) {
             aria-label={`Lägg ${product.name} i varukorgen`}
           >
             <Icon name="bag" size={17} />
-          </button>}
+          </button>)}
         </div>
       </div>
     </article>

@@ -76,3 +76,28 @@ it('väljer ornament med och utan årtal och sparar utförandet i varukorgen', a
   await waitFor(() => expect(screen.getByTestId('cart-proof')).toHaveTextContent('Med årtal (2026)'));
   expect(screen.getByTestId('cart-proof')).toHaveTextContent('Benvit');
 });
+
+it('visar Bergstemplet som kommande beställningsvara till 6 999 kr utan köpmöjlighet', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'bergstemplet-dekorskulptur', name: 'Bergstemplet 50 cm', price: 6999, description: 'Pump och LED-belysning ingår.' },
+    related: [],
+  });
+  render(<MemoryRouter initialEntries={['/produkter/bergstemplet-dekorskulptur']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByRole('heading', { name: 'Bergstemplet 50 cm' })).toBeVisible();
+  expect(screen.getByText('Beställningsvara')).toBeVisible();
+  expect(screen.getByText(/Kommande – kan inte beställas ännu/)).toBeVisible();
+  expect(screen.getByText(/6\s999\s*kr/)).toBeVisible();
+  expect(screen.getByText(/Leveranstid meddelas vid förfrågan/)).toBeVisible();
+  expect(screen.getByText(/Pump och LED-belysning ingår/)).toBeVisible();
+  expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /beställ en egen variant/i })).not.toBeInTheDocument();
+  expect(screen.queryByText(/skickas inom 1–3 arbetsdagar/i)).not.toBeInTheDocument();
+});
+
+it('behåller köpknappar men tar bort generella leveranslöftet från andra produkter', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({ product, related: [] });
+  render(<MemoryRouter initialEntries={['/produkter/flexi-drake']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByRole('button', { name: 'Köp nu' })).toBeEnabled();
+  expect(screen.getByText(/Leveranstiden varierar mellan produkter och meddelas vid beställning/)).toBeVisible();
+  expect(screen.queryByText(/skickas inom 1–3 arbetsdagar/i)).not.toBeInTheDocument();
+});

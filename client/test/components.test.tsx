@@ -47,6 +47,13 @@ describe('ProductCard', () => {
     expect(screen.getByText(/349/)).toBeInTheDocument();
   });
 
+  it('markerar Bergstemplet som kommande beställningsvara utan snabbköp', () => {
+    renderWithRouter(<ProductCard product={{ ...product, slug: 'bergstemplet-dekorskulptur', name: 'Bergstemplet 50 cm', price: 6999 }} />);
+    expect(screen.getByText('Beställningsvara · Kommande')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Bergstemplet 50 cm' })).toHaveAttribute('href', '/produkter/bergstemplet-dekorskulptur');
+    expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
+  });
+
   it('flaggar lågt lagersaldo', () => {
     renderWithRouter(<ProductCard product={{ ...product, stock: 8 }} />);
     expect(screen.getByText('Få kvar')).toBeInTheDocument();
