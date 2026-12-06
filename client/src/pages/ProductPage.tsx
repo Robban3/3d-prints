@@ -1,4 +1,4 @@
-import { isComingSoonProduct } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, productInquiryPath } from '../lib/productAvailability';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
@@ -65,11 +65,23 @@ export function ProductPage() {
   }
 
   const comingSoon = isComingSoonProduct(product);
+  const quoteOnly = isQuoteOnlyProduct(product);
   const size = product.sizes?.find((entry) => entry.id === sizeId) ?? product.sizes?.[0];
   const articleNumber = product.articles?.find(entry => entry.color === color && (entry.size ?? '') === (size?.id ?? ''))?.articleNumber ?? product.articleNumber;
   const unitPrice = productPrice(product, size?.priceDelta ?? 0).price;
   const image = selectedProductImage(product, color, sizeId);
   const dimensions = size?.dimensions ?? product.dimensions;
+  const estimate = product.dimensionsEstimated ? 'Ca ' : '';
+  const knownDimensions = [
+    { label: 'Bredd', value: dimensions.width },
+    { label: 'Djup', value: dimensions.depth },
+    { label: 'Höjd', value: dimensions.height },
+  ].filter(({ value }) => value > 0);
+  const dimensionsText = knownDimensions.length === 3
+    ? `${estimate}${dimensions.width} × ${dimensions.depth} × ${dimensions.height} mm`
+    : quoteOnly && knownDimensions.length > 0
+      ? knownDimensions.map(({ label, value }) => `${label}: ${estimate.toLowerCase()}${value} mm`).join(' · ')
+      : 'Fastställs inför produktion';
   const weightGrams = size?.weightGrams ?? product.weightGrams;
   const printTimeHours = size?.printTimeHours ?? product.printTimeHours;
   const greeting = product.slug === 'var-forsta-jul';
@@ -78,7 +90,7 @@ export function ProductPage() {
   const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization) : null;
 
   function addToCart(goToCart: boolean) {
-    if (!product || comingSoon) return;
+    if (!product || comingSoon || quoteOnly) return;
     if (nameError) { setNameTouched(true); document.getElementById('ornament-name')?.focus(); return; }
     add({
       productId: product.id,
@@ -119,13 +131,13 @@ export function ProductPage() {
                   <tr>
                     <th>Material</th>
                     <td>
-                      {comingSoon ? 'Fastställs inför produktion' : `${product.material.toUpperCase()} ${product.finish}`}
+                      {(comingSoon || (quoteOnly && product.specificationsPending)) ? 'Fastställs inför produktion' : `${product.material.toUpperCase()} ${product.finish}`}
                     </td>
                   </tr>
                   <tr>
                     <th>Mått (B×D×H)</th>
                     <td>
-                      {Object.values(dimensions).some(value => value <= 0) ? 'Fastställs inför produktion' : `${product.dimensionsEstimated ? 'Ca ' : ''}${dimensions.width} × ${dimensions.depth} × ${dimensions.height} mm`}
+                      {dimensionsText}
                     </td>
                   </tr>
                   <tr>
@@ -138,7 +150,7 @@ export function ProductPage() {
                   </tr>
                   <tr>
                     <th>Lagerstatus</th>
-                    <td>{comingSoon ? 'Kommande' : `${product.stock} st i lager`}</td>
+                    <td>{comingSoon ? 'Kommande' : quoteOnly ? 'Tillverkas på förfrågan' : `${product.stock} st i lager`}</td>
                   </tr>
                 </tbody>
               </table>
@@ -152,7 +164,7 @@ export function ProductPage() {
             <div>
               <div className="row">
                 <span className="badge badge-accent">
-                  {comingSoon ? 'Beställningsvara' : `${product.material.toUpperCase()} ${product.finish}`}
+                  {comingSoon ? 'Beställningsvara' : (quoteOnly && product.specificationsPending) ? 'Specialbeställning' : `${product.material.toUpperCase()} ${product.finish}`}
                 </span>
                 {product.reviewCount > 0 && <Rating value={product.rating} count={product.reviewCount} />}
               </div>
@@ -178,6 +190,12 @@ export function ProductPage() {
                 <p><strong>Kommande – kan inte beställas ännu</strong></p>
                 <div className="price">{formatPrice(unitPrice)}</div>
                 <p>Leveranstid meddelas vid förfrågan.</p>
+              </div>
+            ) : quoteOnly ? (
+              <div className="panel stack">
+                <strong className="price">{product.price > 0 ? formatPrice(product.price) : 'Pris på förfrågan'}</strong>
+                <p>{product.price > 0 ? 'Kontakta oss för att beställa och få besked om leveranstid.' : 'Kontakta oss för pris och leveranstid innan du beställer.'}</p>
+                <div><Link className="btn" to={productInquiryPath}>Begär offert</Link></div>
               </div>
             ) : <>
             <div className="panel">

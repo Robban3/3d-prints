@@ -4,6 +4,7 @@ import { ResponsiveImage } from '../ResponsiveImage';
 import { ApiError, uploadProductImage } from '../../lib/api';
 import { TextAreaField, TextField } from '../Field';
 import { formatPrice } from '../../lib/format';
+import { isQuoteOnlyProduct } from '../../lib/productAvailability';
 import { productPrice } from '../../lib/productPrice';
 import type { ArtShape, ArtTone, Category, Material, Product, ProductDraft, SizeOption } from '../../types';
 
@@ -40,7 +41,7 @@ export function emptyDraft(categoryId: string): ProductDraft {
     tagline: '',
     description: '',
     category: categoryId as Product['category'],
-    price: 299,
+    price: isQuoteOnlyProduct({ category: categoryId }) ? 0 : 299,
     material: 'pla',
     finish: 'Matt',
     printTimeHours: 6,
@@ -145,6 +146,7 @@ export function ProductForm({
   onCancel,
 }: Props) {
   const sizes = draft.sizes ?? [];
+  const quoteOnly = isQuoteOnlyProduct(draft);
   const imageInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -231,9 +233,12 @@ export function ProductForm({
                 className="select"
                 style={{ width: '100%' }}
                 value={draft.category}
-                onChange={(event) =>
-                  onChange({ category: event.target.value as Product['category'] })
-                }
+                onChange={(event) => {
+                  const category = event.target.value as Product['category'];
+                  onChange(isQuoteOnlyProduct({ category })
+                    ? { category, price: 0, discountPercent: 0, saleReferencePrice: undefined }
+                    : { category });
+                }}
               >
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
@@ -266,12 +271,14 @@ export function ProductForm({
 
           <div className="grid-2">
             <TextField
-              label="Pris (kr)"
+              label={quoteOnly ? 'Fast pris (kr, valfritt)' : 'Pris (kr)'}
               name="pris"
               type="number"
-              min={1}
+              min={quoteOnly ? 0 : 1}
+              max={100000}
               value={draft.price}
               error={errors.price}
+              hint={quoteOnly ? 'Ange 0 för ”Pris på förfrågan”. Produkten beställs alltid via offert.' : undefined}
               onChange={(event) => onChange({ price: Number(event.target.value) })}
             />
             <TextField
@@ -290,7 +297,7 @@ export function ProductForm({
             error={errors.colors}
             onChange={(colors) => onChange({ colors, variantImages: draft.variantImages?.filter(variant => colors.includes(variant.color)) })}
           />
-          <fieldset className="sale-admin-settings">
+          {!quoteOnly && <fieldset className="sale-admin-settings">
             <legend>Fyndhörnan</legend>
             <label className="checkbox"><input type="checkbox" checked={(draft.discountPercent ?? 0) > 0}
               onChange={event => onChange({ discountPercent: event.target.checked ? 20 : 0, saleReferencePrice: undefined })} />Visa produkten i Fyndhörnan</label>
@@ -302,7 +309,7 @@ export function ProductForm({
                 onChange={event => onChange({ saleReferencePrice: event.target.value ? Number(event.target.value) : undefined })} />
               {productPrice(draft).sale && <p className="notice">Fyndpris: <strong>{formatPrice(productPrice(draft).price)}</strong> inkl. moms.</p>}
             </div>}
-          </fieldset>
+          </fieldset>}
           <ListEditor
             label="Höjdpunkter"
             values={draft.highlights}
@@ -418,6 +425,7 @@ export function ProductForm({
           </div>
 
           <h3 style={{ marginTop: 10 }}>Specifikation</h3>
+          <label className="checkbox"><input type="checkbox" checked={draft.specificationsPending === true} onChange={event => onChange({ specificationsPending: event.target.checked })} /><span>Produktionsuppgifter saknas (tillåt 0 för okända värden)</span></label>
           <label className="checkbox"><input type="checkbox" checked={draft.productionEstimated === true} onChange={event => onChange({ productionEstimated: event.target.checked })} /><span>Vikt och printtid är preliminära uppskattningar</span></label>
           <TextField label="Förklaring till vikt och printtid" name="productionNote" value={draft.productionNote ?? ''} onChange={event => onChange({ productionNote: event.target.value })} />
           <label className="checkbox"><input type="checkbox" checked={draft.dimensionsEstimated === true} onChange={event => onChange({ dimensionsEstimated: event.target.checked })} /><span>Preliminära designmått</span></label>
@@ -487,7 +495,7 @@ export function ProductForm({
           <h3 style={{ marginTop: 10 }}>Storlekar</h3>
           <TextField label="Rubrik för produktval" name="optionLabel" value={draft.optionLabel ?? 'Storlek'} onChange={event => onChange({ optionLabel: event.target.value })} hint="Till exempel Storlek eller Utförande." />
           <p className="field-hint" style={{ marginTop: -6 }}>
-            Lämna tomt om produkten bara finns i en storlek. Pristillägget läggs på grundpriset.
+            Lämna tomt om produkten bara finns i en storlek.{!quoteOnly && ' Pristillägget läggs på grundpriset.'}
           </p>
           {sizes.map((size, index) => (
             <div className="size-row" key={index}>
@@ -497,16 +505,18 @@ export function ProductForm({
                 value={size.name}
                 onChange={(event) => setSize(index, { name: event.target.value })}
               />
-              <input
-                className="input"
-                type="number"
-                placeholder="± kr"
-                value={size.priceDelta}
-                onChange={(event) => setSize(index, { priceDelta: Number(event.target.value) })}
-              />
-              <span className="dim" style={{ fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
-                {formatPrice(productPrice(draft, size.priceDelta || 0).price)}
-              </span>
+              {!quoteOnly && <>
+                <input
+                  className="input"
+                  type="number"
+                  placeholder="± kr"
+                  value={size.priceDelta}
+                  onChange={(event) => setSize(index, { priceDelta: Number(event.target.value) })}
+                />
+                <span className="dim" style={{ fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+                  {formatPrice(productPrice(draft, size.priceDelta || 0).price)}
+                </span>
+              </>}
               <button
                 type="button"
                 className="btn-quiet"

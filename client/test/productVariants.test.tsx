@@ -101,3 +101,38 @@ it('behåller köpknappar men tar bort generella leveranslöftet från andra pro
   expect(screen.getByText(/Leveranstiden varierar mellan produkter och meddelas vid beställning/)).toBeVisible();
   expect(screen.queryByText(/skickas inom 1–3 arbetsdagar/i)).not.toBeInTheDocument();
 });
+
+it('behåller mått och printtid men ersätter köpflödet med offert för specialbeställningar', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'hjalmlampa', name: 'Hjälmlampa', category: 'specialbestallningar', price: 0, sizes: undefined, specificationsPending: true, printTimeHours: 19, dimensions: { width: 0, depth: 0, height: 150 } },
+    related: [],
+  });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/hjalmlampa']}><CartProvider><Routes>
+    <Route path="/produkter/:slug" element={<ProductPage />} />
+    <Route path="/egen-print" element={<h2>Offertförfrågan</h2>} />
+  </Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText('Pris på förfrågan')).toBeVisible();
+  expect(screen.getByText('19 h')).toBeVisible();
+  expect(screen.getByText('Höjd: 150 mm')).toBeVisible();
+  expect(screen.queryByText(/PLA Silk/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/^0\s*kr$/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
+  const link = screen.getByRole('link', { name: 'Begär offert' });
+  expect(link).toHaveAttribute('href', '/egen-print?offert=1');
+  await user.click(link);
+  expect(screen.getByRole('heading', { name: 'Offertförfrågan' })).toBeVisible();
+});
+
+it('visar fast pris men har inget köpflöde för specialbeställd Skull', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'skull', name: 'Dödskallen med hörlurar', category: 'specialbestallningar', price: 1900, sizes: undefined, description: 'LED ingår.' },
+    related: [],
+  });
+  render(<MemoryRouter initialEntries={['/produkter/skull']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText(/^1\s900\s*kr$/)).toBeVisible();
+  expect(screen.getByText('LED ingår.')).toBeVisible();
+  expect(screen.queryByText('Pris på förfrågan')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Begär offert' })).toHaveAttribute('href', '/egen-print?offert=1');
+});

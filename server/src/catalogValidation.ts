@@ -1,3 +1,4 @@
+import { isQuoteOnlyProduct } from './productAvailability.ts';
 import type {
   ArtShape,
   ArtTone,
@@ -167,11 +168,18 @@ export function parseProductInput(
     errors.category = 'Välj en kategori som finns.';
   }
 
-  const price = num(raw.price);
-  if (!(price >= 1 && price <= 100000)) {
+  const quoteOnly = isQuoteOnlyProduct({ category });
+  const priceMissing = raw.price === undefined || raw.price === null ||
+    (typeof raw.price === 'string' && !raw.price.trim());
+  const price = quoteOnly && priceMissing ? 0 : num(raw.price);
+  if (quoteOnly) {
+    if (!Number.isInteger(price) || price < 0 || price > 100000) {
+      errors.price = 'Ange ett helt pris mellan 0 och 100 000 kr. 0 betyder pris på förfrågan.';
+    }
+  } else if (!(price >= 1 && price <= 100000)) {
     errors.price = 'Priset ska vara mellan 1 och 100 000 kr.';
   }
-  const discountPercent = raw.discountPercent === undefined ? 0 : Number(raw.discountPercent);
+  const discountPercent = quoteOnly || raw.discountPercent === undefined ? 0 : Number(raw.discountPercent);
   const saleReferencePrice = raw.saleReferencePrice === undefined || raw.saleReferencePrice === null ? undefined : Number(raw.saleReferencePrice);
   if (!Number.isInteger(discountPercent) || discountPercent < 0 || discountPercent > 99) errors.discountPercent = 'Ange en hel rabatt mellan 1 och 99 %, eller 0 för ingen rabatt.';
   if (discountPercent > 0 && (saleReferencePrice === undefined || !Number.isFinite(saleReferencePrice) || saleReferencePrice < 1 || saleReferencePrice > price)) errors.saleReferencePrice = 'Ange verifierat lägsta pris de senaste 30 dagarna, högst produktens ordinarie pris.';
@@ -216,7 +224,8 @@ export function parseProductInput(
   const colors = stringList(raw.colors);
   if (colors.length === 0) errors.colors = 'Ange minst en färg.';
 
-  const sizes = parseSizes(raw.sizes, errors);
+  const parsedSizes = parseSizes(raw.sizes, errors);
+  const sizes = quoteOnly ? parsedSizes?.map(size => ({ ...size, priceDelta: 0 })) : parsedSizes;
   const highlights = stringList(raw.highlights);
 
   const stock = Math.round(num(raw.stock ?? 0));

@@ -6,15 +6,25 @@ import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { PageHeader } from '../components/PageHeader';
 import type { Product } from '../types';
+import { isQuoteOnlyProduct } from '../lib/productAvailability';
 import { productPrice } from '../lib/productPrice';
 import { christmasCategory, christmasImage, christmasIntro, christmasPath } from '../lib/christmas';
 
 type SortId = 'popular' | 'price-asc' | 'price-desc' | 'name';
 
+function sortByPrice(direction: 1 | -1) {
+  return (a: Product, b: Product) => {
+    const quoteA = isQuoteOnlyProduct(a) && a.price === 0;
+    const quoteB = isQuoteOnlyProduct(b) && b.price === 0;
+    if (quoteA || quoteB) return Number(quoteA) - Number(quoteB);
+    return direction * (productPrice(a).price - productPrice(b).price);
+  };
+}
+
 const sorters: Record<SortId, (a: Product, b: Product) => number> = {
   popular: (a, b) => b.rating * b.reviewCount - a.rating * a.reviewCount,
-  'price-asc': (a, b) => productPrice(a).price - productPrice(b).price,
-  'price-desc': (a, b) => productPrice(b).price - productPrice(a).price,
+  'price-asc': sortByPrice(1),
+  'price-desc': sortByPrice(-1),
   name: (a, b) => a.name.localeCompare(b.name, 'sv'),
 };
 
@@ -42,7 +52,7 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   const visible = useMemo(() => {
     const term = search.toLowerCase().trim();
     const filtered = (data?.products ?? [])
-      .filter(product => !bargains || productPrice(product).sale)
+      .filter(product => !bargains || (!isQuoteOnlyProduct(product) && productPrice(product).sale))
       .filter((product) => material === 'alla' || product.material === material)
       .filter((product) =>
         term

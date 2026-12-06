@@ -4,3 +4,6 @@ import type { Product } from '../types';
 export function isComingSoonProduct(product: Pick<Product, 'slug'>): boolean {
   return product.slug === 'bergstemplet-dekorskulptur';
 }
+
+export { isQuoteOnlyProduct } from '../../../server/src/productAvailability';
+export const productInquiryPath = '/egen-print?offert=1';

@@ -61,3 +61,24 @@ it('låter admin välja Fyndhörnan och spara rabatt och verifierat referenspris
   await user.click(screen.getByRole('button', { name: /Spara/ }));
   await waitFor(() => expect(updateProduct).toHaveBeenCalledWith('test', 'p', expect.objectContaining({ discountPercent: 20, saleReferencePrice: 299 })));
 });
+
+it('låter admin markera okända mått och printtid utan att ange ett pris i offertkategorin', async () => {
+  vi.mocked(fetchAdminProducts).mockResolvedValue({ products: [product], total: 1 });
+  vi.mocked(updateProduct).mockResolvedValue({ product });
+  const user = userEvent.setup();
+  render(<ProductManager token="test" categories={[{ id: 'inredning', name: 'Inredning', description: '' }, { id: 'specialbestallningar', name: 'Specialbeställningar', description: '' }]} materials={[{ id: 'pla', name: 'PLA', description: '', traits: [], priceFactor: 1 }]} onChanged={() => {}} />);
+  await user.click(await screen.findByRole('button', { name: 'Redigera' }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Kategori' }), 'specialbestallningar');
+  expect(screen.getByLabelText('Fast pris (kr, valfritt)')).toHaveValue(0);
+  expect(screen.getByText(/Ange 0 för ”Pris på förfrågan”/)).toBeVisible();
+  expect(screen.queryByLabelText('Pris (kr)', { exact: true })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Rabatt (%)')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('checkbox', { name: /produktionsuppgifter saknas/i }));
+  await user.clear(screen.getByLabelText('Bredd (mm)'));
+  await user.clear(screen.getByLabelText('Vikt (g)'));
+  await user.clear(screen.getByLabelText('Printtid (h)'));
+  await user.click(screen.getByRole('button', { name: /Spara/ }));
+  await waitFor(() => expect(updateProduct).toHaveBeenLastCalledWith('test', 'p', expect.objectContaining({
+    category: 'specialbestallningar', price: 0, printTimeHours: 0, weightGrams: 0, dimensions: { width: 0, depth: 100, height: 100 }, specificationsPending: true,
+  })));
+});

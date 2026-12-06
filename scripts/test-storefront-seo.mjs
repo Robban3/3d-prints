@@ -19,6 +19,7 @@ const { outputFiles } = await build({
         { ...base, id: 'sale', slug: 'rea', price: 800, saleReferencePrice: 800, discountPercent: 50 },
         { ...base, id: 'personal', slug: 'namnornament' },
         { ...base, id: 'empty', slug: 'slut', stock: 0 },
+        { ...base, id: 'quote-only', slug: 'specialprodukt', category: 'specialbestallningar', price: 1900 },
         { ...base, id: 'hidden', slug: 'dold', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
       ];
@@ -107,6 +108,16 @@ test('feed uses canonical links, escaped XML, matching prices and public images'
   assert.ok(xml.includes('<g:availability>out_of_stock</g:availability>'));
   assert.ok(!xml.includes('<g:id>hidden</g:id>'));
   assert.ok(!xml.includes('<g:id>no-image</g:id>'));
+});
+
+test('quote-only products remain discoverable without a price offer or merchant listing', async () => {
+  const product = await schema('/produkter/specialprodukt');
+  assert.equal(product['@type'], 'Product');
+  assert.equal(product.offers, undefined);
+  const feed = await (await get('/merchant-feed.xml')).text();
+  assert.ok(!feed.includes('<g:id>quote-only</g:id>'));
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.ok(sitemap.includes('https://formlabb.se/produkter/specialprodukt'));
 });
 
 test('unknown products are 404 and unavailable catalog feeds return 503', async () => {

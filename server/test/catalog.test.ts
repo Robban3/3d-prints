@@ -348,3 +348,23 @@ describe('slugify', () => {
     assert.equal(slugify('  flera   mellanslag  '), 'flera-mellanslag');
   });
 });
+
+it('sparar offertprodukter utan fast pris, men kräver fortsatt pris i övriga kategorier', () => {
+  const specialOptions = { ...options, categoryIds: [...categoryIds, 'specialbestallningar'] };
+  const draft = validInput({
+    category: 'specialbestallningar', price: undefined, printTimeHours: 48, weightGrams: 0,
+    dimensions: { width: 0, depth: 0, height: 150 }, specificationsPending: true,
+  });
+  const saved = parseProductInput(draft, specialOptions);
+  assert.equal(saved.price, 0);
+  assert.equal(parseProductInput({ ...draft, price: 1900 }, specialOptions).price, 1900);
+  for (const price of [-1, 0.5, 100001]) {
+    assert.throws(() => parseProductInput({ ...draft, price }, specialOptions),
+      (error: unknown) => error instanceof ProductInputError && !!error.fields.price);
+  }
+  assert.equal(saved.printTimeHours, 48);
+  assert.equal(saved.dimensions.height, 150);
+  assert.equal(saved.specificationsPending, true);
+  assert.throws(() => parseProductInput({ ...draft, category: 'inredning', price: 0 }, specialOptions),
+    (error: unknown) => error instanceof ProductInputError && !!error.fields.price);
+});

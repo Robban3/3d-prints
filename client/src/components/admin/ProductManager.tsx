@@ -8,6 +8,7 @@ import {
   fetchAdminProducts,
   updateProduct,
 } from '../../lib/api';
+import { isQuoteOnlyProduct } from '../../lib/productAvailability';
 import { ProductPrice } from '../ProductPrice';
 import type { Category, Material, Product, ProductDraft } from '../../types';
 
@@ -209,11 +210,11 @@ export function ProductManager({ token, categories, materials, onChanged }: Prop
               </span>
             </div>
             <div className="admin-row-meta">
-              <span className="badge">{product.stock} i lager</span>
+              {!isQuoteOnlyProduct(product) && <span className="badge">{product.stock} i lager</span>}
               {product.published === false && <span className="badge badge-warn">Utkast</span>}
               {product.featured && <span className="badge badge-accent">Utvald</span>}
-              {(product.discountPercent ?? 0) > 0 && <span className="badge badge-accent">Fyndhörnan · −{product.discountPercent} %</span>}
-              <ProductPrice product={product} />
+              {!isQuoteOnlyProduct(product) && (product.discountPercent ?? 0) > 0 && <span className="badge badge-accent">Fyndhörnan · −{product.discountPercent} %</span>}
+              {isQuoteOnlyProduct(product) && product.price === 0 ? <span>Pris på förfrågan</span> : <ProductPrice product={product} />}
             </div>
             <div className="admin-row-actions">
               {confirmDelete === product.id ? (
@@ -242,10 +243,10 @@ export function ProductManager({ token, categories, materials, onChanged }: Prop
                   <button type="button" className="btn btn-ghost" onClick={() => startEdit(product)}>
                     Redigera
                   </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => {
+                  {!isQuoteOnlyProduct(product) && <button type="button" className="btn btn-ghost" onClick={() => {
                     startEdit(product);
                     setEditing({ id: product.id, draft: { ...toDraft(product), discountPercent: product.discountPercent || 20 } });
-                  }}>Fyndhörnan</button>
+                  }}>Fyndhörnan</button>}
                   <button
                     type="button"
                     className="btn-quiet"

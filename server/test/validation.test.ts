@@ -10,7 +10,7 @@ import {
   parseQuoteRequest,
 } from '../src/validation.ts';
 import { products } from '../src/data/products.ts';
-import { findProduct, resetCatalogCache } from '../src/catalog.ts';
+import { createProduct, findProduct, resetCatalogCache } from '../src/catalog.ts';
 
 let testDirectory: string;
 const previousCatalog = process.env.CATALOG_STORE;
@@ -86,6 +86,15 @@ describe('parseOrderLines', () => {
       },
     ]);
     assert.equal(lines[0]!.unitPrice, current.price + large.priceDelta);
+  });
+
+  it('kräver offert för en specialbeställning även om den har lagersaldo', async () => {
+    const { id: _id, articleKey: _articleKey, articleNumber: _articleNumber, articles: _articles, ...base } = product;
+    const entry = await createProduct({ ...base, slug: 'specialtest', category: 'specialbestallningar', published: true, stock: 5, price: 1900 });
+    await assert.rejects(
+      () => parseOrderLines([{ productId: entry.id, quantity: 1 }]),
+      (error: unknown) => error instanceof ValidationError && error.fields['lines.0'] === 'Produkten går bara att beställa via offert.',
+    );
   });
 
   it('avvisar tom varukorg', async () => {

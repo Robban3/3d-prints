@@ -2,6 +2,7 @@ import { findMaterial, findQuality } from './catalog.ts';
 import { QUOTE_LIMITS } from './pricing.ts';
 import type { CustomQuoteRequest, CustomerDetails, OrderLine } from './types.ts';
 import { findProduct } from './catalog.ts';
+import { isQuoteOnlyProduct } from './productAvailability.ts';
 import { productPrice } from './productPrice.ts';
 import { productArticle } from './articles.ts';
 
@@ -74,6 +75,10 @@ export async function parseOrderLines(input: unknown): Promise<OrderLine[]> {
     const product = await findProduct(text(raw.productId));
     if (!product || product.published === false) {
       errors[`lines.${index}`] = 'Produkten finns inte.';
+      continue;
+    }
+    if (isQuoteOnlyProduct(product)) {
+      errors[`lines.${index}`] = 'Produkten går bara att beställa via offert.';
       continue;
     }
     const quantity = num(raw.quantity);

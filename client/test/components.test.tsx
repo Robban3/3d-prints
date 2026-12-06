@@ -54,6 +54,22 @@ describe('ProductCard', () => {
     expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
   });
 
+  it('visar offertlänk utan platshållarpris eller snabbköp för specialbeställningar', () => {
+    renderWithRouter(<ProductCard product={{ ...product, slug: 'skull', name: 'Skull', category: 'specialbestallningar', price: 0, stock: 5 }} />);
+    expect(screen.getByText('Pris på förfrågan')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Begär offert för Skull' })).toHaveAttribute('href', '/egen-print?offert=1');
+    expect(screen.queryByText(/^0\s*kr$/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Få kvar')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
+  });
+
+  it('visar fast 1 900 kr för en specialbeställning utan snabbköp', () => {
+    renderWithRouter(<ProductCard product={{ ...product, slug: 'skull', name: 'Skull', category: 'specialbestallningar', price: 1900, stock: 5 }} />);
+    expect(screen.getByText(/^1\s900\s*kr$/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Begär offert för Skull' })).toHaveAttribute('href', '/egen-print?offert=1');
+    expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
+  });
+
   it('flaggar lågt lagersaldo', () => {
     renderWithRouter(<ProductCard product={{ ...product, stock: 8 }} />);
     expect(screen.getByText('Få kvar')).toBeInTheDocument();

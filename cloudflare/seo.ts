@@ -1,6 +1,7 @@
 import type { Product } from '../client/src/types';
 import { selectedProductImage } from '../client/src/lib/productImage';
 import { productPrice } from '../client/src/lib/productPrice';
+import { isQuoteOnlyProduct } from '../server/src/productAvailability';
 import { shippingFor } from '../server/src/shipping';
 import {
   christmasCategory, christmasDescription, christmasImage, christmasIntro, christmasPath, christmasTitle,
@@ -57,7 +58,7 @@ export function productOffer(product: Product) {
 }
 
 export function merchantFeed(products: Product[]) {
-  const items = products.filter(product => product.published !== false).flatMap(product => {
+  const items = products.filter(product => product.published !== false && !isQuoteOnlyProduct(product)).flatMap(product => {
     const image = selectedProductImage(product)?.url;
     if (!image) return [];
     const offer = productOffer(product);
@@ -145,7 +146,7 @@ export async function storefrontSeo(
     description,
     sku: product.articleNumber,
     brand: { '@type': 'Brand', name: 'Formlabb' },
-    offers: productOffer(product),
+    ...(isQuoteOnlyProduct(product) ? {} : { offers: productOffer(product) }),
   };
   return decorate(product.name + ' | Formlabb', description, path, image, markup || undefined).transform(html);
 }
