@@ -69,8 +69,6 @@ export function AboutPage() {
                 <p className="muted" style={{ fontSize: '0.93rem', marginBottom: 0 }}>
                   <a href="mailto:support@formlabb.se">support@formlabb.se</a>
                   <br />
-                  031-12 34 56, vardagar 09–17
-                  <br />
                   Ebbe Lieberathsgatan 25, 412 83 Göteborg
                 </p>
               </div>
