@@ -1,5 +1,4 @@
 import { ResponsiveImage } from '../components/ResponsiveImage';
-// Startsidan visar den utvalda kollektionen direkt efter kampanjen.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ProductCard } from '../components/ProductCard';
@@ -8,10 +7,17 @@ import { useAppearance } from '../lib/appearance';
 import { themeFor } from '../lib/themes';
 import { TrustBar } from '../components/TrustBar';
 import { UploadDropzone } from '../components/UploadDropzone';
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import type { UploadedFile } from '../types';
+
+const shopShortcuts: Array<{ id: string; label: string; icon: IconName }> = [
+  { id: 'inredning', label: 'Hem & inredning', icon: 'home' },
+  { id: 'kok', label: 'Kök & servering', icon: 'kitchen' },
+  { id: 'kontor', label: 'Kontor & skrivbord', icon: 'desk' },
+  { id: 'prylar', label: 'Prylar & lek', icon: 'hobby' },
+];
 
 const steps: Array<{ title: string; text: string }> = [
   { title: 'Ladda upp din 3D-fil', text: 'Vi kontrollerar och analyserar modellen' },
@@ -36,6 +42,23 @@ export function HomePage() {
   return (
     <>
       <SeasonHero />
+
+      <section className="container home-category-navigation" aria-labelledby="home-category-heading">
+        <div className="home-category-heading">
+          <h2 id="home-category-heading">Handla efter kategori</h2>
+          <Link className="link-arrow" to="/produkter">
+            Alla kategorier <Icon name="arrowRight" size={16} />
+          </Link>
+        </div>
+        <nav className="home-category-grid" aria-labelledby="home-category-heading">
+          {shopShortcuts.map(({ id, label, icon }) => (
+            <Link key={id} to={`/produkter?kategori=${id}`}>
+              <Icon name={icon} size={22} />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
       <section className="section featured-collection" aria-labelledby="featured-heading">
         <div className="container">
           <div className="collection-heading">
@@ -70,7 +93,6 @@ export function HomePage() {
         <Link className="season-card photo-card" to="/egen-print"><ResponsiveImage src="/images/campaign/wrapping.webp" alt="Händer som knyter ett vinrött band kring en julklapp" loading="lazy" sizes="(max-width: 700px) 100vw, 50vw" /><span className="photo-card-copy"><strong>Din idé, vår verkstad</strong><span>Vi 3D-printar din design.</span></span><Icon name="arrowRight" size={22} /></Link>
       </section>
 
-      <section className="container home-category-navigation"><h2>Hitta din form</h2><span className="collection-rule" aria-hidden="true" /><nav aria-label="Kategorier"><Link to="/julkollektionen">Julkollektionen</Link><Link to="/produkter?kategori=halloween">Halloween</Link><Link to="/produkter?kategori=inredning">Hem</Link><Link to="/produkter?kategori=kontor">Skrivbord</Link><Link to="/produkter?kategori=prylar">Hobby</Link><Link to="/produkter?kategori=kok">Kök</Link><Link to="/egen-print">Egen print</Link></nav></section>
 
       <section className="home-workshop">
         <ResponsiveImage className="workshop-photo" src="/images/campaign/printing.webp" alt="En spiralvas växer fram i 3D-skrivaren" loading="lazy" sizes="(max-width: 700px) 100vw, 50vw" />

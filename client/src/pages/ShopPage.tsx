@@ -1,6 +1,6 @@
 import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { ProductCard } from '../components/ProductCard';
 import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
@@ -27,7 +27,6 @@ const sortLabels: Array<{ id: SortId; label: string }> = [
 
 export function ShopPage({ bargains = false, christmasLanding = false }: { bargains?: boolean; christmasLanding?: boolean }) {
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const category = christmasLanding ? christmasCategory : (params.get('kategori') ?? 'alla');
   const christmas = !bargains && category === christmasCategory;
   const halloween = !bargains && category === 'halloween';
@@ -56,16 +55,20 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
     return [...filtered].sort(sorters[sort]);
   }, [data, search, material, sort, bargains]);
 
-  function selectCategory(id: string) {
+  function categoryParams(id: string) {
     const next = new URLSearchParams(params);
     if (id === 'alla') next.delete('kategori');
     else next.set('kategori', id);
-    if (christmasLanding || (!bargains && id === christmasCategory)) {
-      if (id === christmasCategory) next.delete('kategori');
-      navigate({ pathname: id === christmasCategory ? christmasPath : '/produkter', search: next.toString() }, { replace: true });
-      return;
+    return next;
+  }
+
+  function categoryLink(id: string) {
+    const next = categoryParams(id);
+    if (id === christmasCategory) {
+      next.delete('kategori');
+      return { pathname: christmasPath, search: next.toString() };
     }
-    setParams(next, { replace: true });
+    return { pathname: '/produkter', search: next.toString() };
   }
 
   function setSearch(term: string) {
@@ -78,6 +81,7 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   const categories = config.data?.categories ?? [];
   const materials = config.data?.materials ?? [];
   const active = categories.find((entry) => entry.id === category);
+  const categoryChoices = [{ id: 'alla', name: 'Alla produkter' }, ...categories.filter((entry) => entry.id !== 'alla')];
 
   return (
     <>
@@ -106,12 +110,28 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
       <section className={`section${christmas || halloween ? ' christmas-products' : ''}`} id="collection-products">
         <div className="container">
           {christmas && <p>{christmasIntro}</p>}
+          {!bargains && <nav className="shop-category-nav" aria-labelledby="shop-category-heading">
+            <h2 className="shop-category-nav-title" id="shop-category-heading">Handla efter kategori</h2>
+            <ul className="shop-category-list">
+              {categoryChoices.map((entry) => (
+                <li key={entry.id}>
+                  <Link
+                    className="shop-category-link"
+                    to={categoryLink(entry.id)}
+                    aria-current={entry.id === category ? 'page' : undefined}
+                  >
+                    {entry.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>}
           <div className="toolbar">
-            <select
+            {bargains && <select
               className="select"
               aria-label="Kategori"
               value={category}
-              onChange={(event) => selectCategory(event.target.value)}
+              onChange={(event) => setParams(categoryParams(event.target.value), { replace: true })}
             >
               <option value="alla">Alla kategorier</option>
               {categories.map((entry) => (
@@ -119,7 +139,7 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
                   {entry.name}
                 </option>
               ))}
-            </select>
+            </select>}
             <select
               className="select"
               aria-label="Material"

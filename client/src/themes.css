@@ -141,7 +141,6 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
 .season-hero-image img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; object-position: 62% center; }
 .season-image-caption { position: absolute; bottom: 20px; right: 22px; border-radius: 2px; padding: 6px 10px; background: #fff8eee8; color: #3d392f; font-size: .65rem; letter-spacing: .04em; }
 .season-section { padding-top: 38px; }
-.home-category-navigation { margin-top: 40px; }
 .season-intro h2 { font-size: 1.9rem; }
 .season-card strong { font-family: var(--theme-heading); font-weight: var(--theme-heading-weight); font-size: 1.3rem; }
 .season-card-symbol { font-size: 2rem; }
@@ -313,13 +312,29 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
 .photo-card-copy strong { font-size: clamp(1.6rem,2.6vw,2.4rem); max-width: 16ch; line-height: 1.05; }
 .photo-card-copy > span { font-size: .85rem; }
 .photo-card > svg { position: relative; z-index: 1; flex-shrink: 0; margin-left: auto; border: 1px solid #fff9ef9c; border-radius: 50%; padding: 7px; width: 38px; height: 38px; }
-.home-category-navigation { display: flex; align-items: center; gap: 24px; padding-block: 30px; margin-top: 8px; }
-.home-category-navigation h2 { font-size: clamp(1.8rem,3vw,2.8rem); flex-shrink: 0; margin: 0; }
-.home-category-navigation nav { display: flex; gap: 0; flex-wrap: wrap; }
-.home-category-navigation nav a { padding: 4px 22px; font-size: .9rem; border-left: 1px solid var(--border-strong); }
-.home-category-navigation nav a:first-child { border: 0; }
-.home-category-navigation nav a:last-child { padding-right: 0; }
-.home-category-navigation nav a:hover { text-decoration: underline; }
+.home-category-navigation { padding-block: clamp(20px, 3vw, 36px) 0; margin-top: 0; }
+.home-category-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+.home-category-heading h2 { font-size: clamp(1.35rem, 2.8vw, 2.25rem); margin: 0; }
+.home-category-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.home-category-grid a {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.2vw, 14px);
+  min-height: 52px;
+  padding: 10px clamp(8px, 1.4vw, 18px);
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 6px;
+  color: var(--text);
+  font-size: clamp(.85rem, 1.25vw, 1rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.home-category-grid a svg { flex: 0 0 auto; color: var(--accent); }
+.home-category-grid a:hover { border-color: var(--accent); text-decoration: underline; }
+.home-category-grid a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .home-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .home-workshop { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid var(--border); }
 .workshop-photo { width: 100%; height: 100%; min-height: 460px; object-fit: cover; }
 .workshop-content { padding: 34px clamp(24px,4vw,64px); align-self: center; min-width: 0; }
@@ -345,9 +360,6 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
 .home-trust .trust-row div:last-child { border: 0; }
 .home-trust .trust-row svg { width: 24px; height: 24px; flex-shrink: 0; }
 @media(max-width:1000px) {
-  .home-category-navigation { flex-wrap: wrap; gap: 16px; }
-  .home-category-navigation nav { width: 100%; justify-content: space-between; }
-  .home-category-navigation nav a { padding-inline: 12px; }
   .workshop-content { padding: 24px; }
   .workshop-steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -356,9 +368,6 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
   .season-section { grid-template-columns: 1fr; padding-top: 8px; gap: 20px; }
   .season-card.photo-card { aspect-ratio: 1.4; padding: 22px; }
   .photo-card-copy strong { font-size: 1.9rem; }
-  .home-category-navigation nav { justify-content: flex-start; gap: 12px 0; }
-  .home-category-navigation nav a { padding-inline: 12px; }
-  .home-category-navigation nav a:first-child { padding-left: 0; }
   .home-workshop { grid-template-columns: 1fr; }
   .workshop-photo { min-height: 0; height: 300px; }
   .workshop-content { padding: 30px 20px; }
@@ -667,3 +676,24 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
   .admin-content .workshop-toolbar .field { min-width: 0; flex-basis: 100%; }
   .admin-content .admin-row-actions > button { flex: 1; }
 }
+
+/* Browse with direct links; the other product filters stay separate. */
+.shop-category-nav { margin-block: 0 18px; }
+.shop-category-nav-title { margin: 0 0 8px; font-size: 1.1rem; }
+.shop-category-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.shop-category-list li { min-width: 0; }
+.shop-category-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 6px;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.shop-category-link[aria-current='page'] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; font-weight: 800; }
+.shop-category-link:hover { text-decoration: underline; }
+.shop-category-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
