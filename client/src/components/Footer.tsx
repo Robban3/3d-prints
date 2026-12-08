@@ -49,6 +49,7 @@ export function Footer() {
               <li>
                 <Link to="/om-oss">Frakt, retur och FAQ</Link>
               </li>
+              <li><Link to="/angra-kop">Ångra köp</Link></li>
               <li><Link to="/integritet">Integritet och kakor</Link></li>
             </ul>
           </div>

@@ -21,6 +21,7 @@ const pages: Record<string, [string, string]> = {
   '/fyndhornan': ['Fyndhörnan | Formlabb', 'Upptäck aktuella erbjudanden hos Formlabb.'],
   '/egen-print': ['3D-print på beställning i Göteborg | Formlabb', 'Få prisförslag på 3D-printade reservdelar, prototyper och små serier. Beskriv vad du behöver eller bifoga en 3D-fil.'],
   '/litofan': ['Litofan | Formlabb', 'Skapa en personlig litofan från ditt foto.'],
+  '/angra-kop': ['Ångra köp | Formlabb', 'Meddela Formlabb att du vill ångra ett köp och få ett mottagningsbevis.'],
   '/om-oss': ['Om oss | Formlabb', 'Läs om Formlabb, frakt, returer och vanliga frågor.'],
   '/material': ['Material | Formlabb', 'Läs om materialen för våra 3D-printade produkter.'],
   '/sa-funkar-det': ['Så funkar det | Formlabb', 'Så beställer du produkter och egna printjobb hos Formlabb.'],

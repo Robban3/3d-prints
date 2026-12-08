@@ -216,6 +216,8 @@ export function CheckoutPage() {
                 <span>{formatPrice(summary?.total ?? subtotal + shipping)}</span>
               </div>
 
+              <p className="dim">Som konsument har du normalt 14 dagars ångerrätt från det att du tog emot varan. Se <Link to="/angra-kop" target="_blank" rel="noopener">Ångra köp och villkor för ångerrätt</Link>.</p>
+
               {submitError && (
                 <p className="notice notice-error" style={{ marginTop: 16 }}>
                   {submitError}

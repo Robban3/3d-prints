@@ -75,6 +75,11 @@ export function AboutPage() {
             </div>
           </div>
 
+          <div className="panel" style={{ margin: '32px 0' }}>
+            <h2>Ångerrätt vid köp på nätet</h2>
+            <p>Du har normalt 14 dagars lagstadgad ångerrätt från att du tog emot varan. Den gäller separat från vårt frivilliga öppna köp.</p>
+            <Link className="btn btn-ghost" to="/angra-kop">Ångra köp</Link>
+          </div>
           <h2>Vanliga frågor</h2>
           <div style={{ marginTop: 12 }}>
             {faq.map((entry) => (

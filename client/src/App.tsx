@@ -12,6 +12,7 @@ const LithophanePage = lazy(() => import('./pages/LithophanePage').then(module =
 const CartPage = lazy(() => import('./pages/CartPage').then(module => ({ default: module.CartPage })));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then(module => ({ default: module.CheckoutPage })));
 const ConfirmationPage = lazy(() => import('./pages/ConfirmationPage').then(module => ({ default: module.ConfirmationPage })));
+const WithdrawalPage = lazy(() => import('./pages/WithdrawalPage').then(module => ({ default: module.WithdrawalPage })));
 const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage').then(module => ({ default: module.TrackOrderPage })));
 const AboutPage = lazy(() => import('./pages/AboutPage').then(module => ({ default: module.AboutPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(module => ({ default: module.NotFoundPage })));
@@ -43,6 +44,7 @@ export function App() {
           <Route path="/varukorg" element={<CartPage />} />
           <Route path="/kassa" element={<CheckoutPage />} />
           <Route path="/order/:id" element={<ConfirmationPage />} />
+          <Route path="/angra-kop" element={<WithdrawalPage />} />
           <Route path="/spara-order" element={<TrackOrderPage />} />
           <Route path="/material" element={<MaterialPage />} />
           <Route path="/sa-funkar-det" element={<HowItWorksPage />} />

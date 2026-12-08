@@ -25,6 +25,11 @@ import type {
 
 const BASE = '/api';
 
+export interface WithdrawalReceipt { id: string; receivedAt: string; emailed: boolean; receipt: string }
+export function submitWithdrawal(input: { id: string; name: string; orderReference: string; email: string; scope: string; confirm: true }): Promise<WithdrawalReceipt> {
+  return request('/withdrawals', { method: 'POST', body: JSON.stringify(input) });
+}
+
 export interface CustomerMessageInput { kind: 'komplettering' | 'offert' | 'forsening' | 'aterbetalning'; message: string; amount?: number; reference?: string; confirmed?: boolean }
 export function previewCustomerMessage(token: string, id: string, input: CustomerMessageInput): Promise<{mail:{to:string;subject:string;html:string;text:string}}> {
   return request(`/admin/orders/${encodeURIComponent(id)}/message`,adminInit(token,{method:'POST',body:JSON.stringify({...input,preview:true})}));

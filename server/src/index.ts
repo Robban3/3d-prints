@@ -1,3 +1,4 @@
+import { retryWithdrawalMail } from './withdrawal.ts';
 import express from 'express';
 import type { ErrorRequestHandler } from 'express';
 import cors from 'cors';
@@ -140,3 +141,7 @@ const sweepInterval = setInterval(
 sweepInterval.unref();
 void sweepCustomerFiles().catch(() => console.error('Gallring av kundfiler misslyckades'));
 void sweepLibraryUploads().catch(() => console.error('Cleanup of incomplete library uploads failed'));
+
+const retryNotices = () => void retryWithdrawalMail().catch(() => console.error('Kunde inte försöka skicka ångermejl igen'));
+setInterval(retryNotices, 5 * 60_000).unref();
+retryNotices();

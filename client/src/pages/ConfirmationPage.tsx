@@ -48,6 +48,7 @@ export function ConfirmationPage() {
                 <Link className="btn btn-ghost" to={`/spara-order?id=${data.order.id}#access=${accessToken}`}>
                   Spåra ordern
                 </Link>
+                <Link className="btn btn-ghost" to="/angra-kop">Ångra köp</Link>
               </div>
             </>
           )}

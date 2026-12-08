@@ -20,6 +20,7 @@ import { release, reserve, stockLevels } from './stock.ts';
 import { orderConfirmation, newOrderNotifications, sendMail } from './mailer.ts';
 import { rateLimit } from './rateLimit.ts';
 import { quoteInquiry } from './quoteInquiry.ts';
+import { withdrawal } from './withdrawal.ts';
 import {
   KlarnaError,
   createSession,
@@ -44,6 +45,7 @@ api.use((req, res, next) => {
   next();
 });
 api.use(quoteInquiry);
+api.use(withdrawal);
 
 const orderLimit = rateLimit({
   name: 'orders',
