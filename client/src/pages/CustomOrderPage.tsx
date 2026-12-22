@@ -291,8 +291,8 @@ function CustomPrintOrder() {
                       onChange={(event) => patch({ infill: Number(event.target.value) })}
                     />
                     <span className="field-hint">
-                      Fyllnadsgraden påverkar prisberäkningen men anger inte delens bärförmåga. För delar som ska tåla belastning, välj{' '}
-                      <Link to="/egen-print?offert=1">Få prisförslag</Link> och beskriv användning och belastning.
+                      Fyllnadsgraden påverkar prisberäkningen men anger inte delens bärförmåga. För delar som ska tåla belastning, använd{' '}
+                      <Link to="/egen-print?offert=1">offertformuläret</Link> och beskriv användning och belastning.
                     </span>
                   </div>
 
