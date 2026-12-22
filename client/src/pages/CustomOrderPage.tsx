@@ -291,7 +291,8 @@ function CustomPrintOrder() {
                       onChange={(event) => patch({ infill: Number(event.target.value) })}
                     />
                     <span className="field-hint">
-                      15–25 % räcker för dekor. Välj 60 % eller mer för delar som ska bära last.
+                      Fyllnadsgraden påverkar prisberäkningen men anger inte delens bärförmåga. För delar som ska tåla belastning, välj{' '}
+                      <Link to="/egen-print?offert=1">Få prisförslag</Link> och beskriv användning och belastning.
                     </span>
                   </div>
 
