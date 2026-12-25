@@ -711,28 +711,36 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
   --theme-footer: #173b30; --theme-footer-ink: #f8eddb;
   --theme-art: #eee1cd; --theme-art-two: #eadcc7; --theme-radius: 8px;
 }
-:root[data-theme='nyar'] .season-hero { position: relative; background: #e8cdb5; }
-:root[data-theme='nyar'] .season-hero-grid { position: static; grid-template-columns: 39% 61%; min-height: clamp(490px, 42vw, 650px); }
-:root[data-theme='nyar'] .season-hero-copy { padding: 48px 25px 48px 0; max-width: 480px; }
+:root[data-theme='nyar'] .season-hero { position: relative; isolation: isolate; background: #e8cdb5; }
+:root[data-theme='nyar'] .season-hero-grid { position: static; grid-template-columns: minmax(0, 1fr); min-height: clamp(490px, 42vw, 650px); padding-inline: clamp(24px, 4vw, 64px); }
+:root[data-theme='nyar'] .season-hero-copy { width: min(100%, 480px); max-width: 39%; padding: 48px 0; justify-self: start; }
 :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(3rem, 5.2vw, 5.5rem); line-height: 1.06; }
 :root[data-theme='nyar'] .season-hero h1 span { color: #79551f; font-style: italic; }
 :root[data-theme='nyar'] .season-hero-copy > p { line-height: 1.55; }
-:root[data-theme='nyar'] .season-hero-image { position: absolute; inset: 0; margin: 0; min-height: 0; overflow: hidden; }
+:root[data-theme='nyar'] .season-hero-image { position: absolute; z-index: 0; inset: 0; margin: 0; min-height: 0; height: auto; overflow: hidden; }
 :root[data-theme='nyar'] .season-hero-image img { object-position: 70% 59%; }
-:root[data-theme='nyar'] .season-hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#f3e1cb 0%,#f3e1cbee 27%,#f3e1cb70 38%,transparent 53%); pointer-events: none; }
+:root[data-theme='nyar'] .season-hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #f3e1cb66 0%, #f3e1cb40 30%, transparent 52%); pointer-events: none; }
 :root[data-theme='nyar'] .season-image-caption { display: none; }
+/* Keep the campaign photo behind the copy at every viewport. On smaller
+   screens, move the copy up and preserve the photo in the lower half. */
 @media (max-width: 900px) {
-  :root[data-theme='nyar'] .season-hero-grid { grid-template-columns: 1fr; min-height: 0; }
-  :root[data-theme='nyar'] .season-hero-copy { max-width: 680px; padding: 36px 0 24px; }
-  :root[data-theme='nyar'] .season-hero-image { position: relative; min-height: clamp(300px, 63vw, 480px); margin-inline: -24px; }
-  :root[data-theme='nyar'] .season-hero-image img { object-position: right center; }
-  :root[data-theme='nyar'] .season-hero-image::after { display: none; }
+  :root[data-theme='nyar'] .season-hero-grid { min-height: clamp(490px, 72vw, 620px); }
+  :root[data-theme='nyar'] .season-hero-copy { align-self: start; max-width: min(53%, 370px); padding: 36px 0; }
+  :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(2.6rem, 6vw, 3.8rem); margin-bottom: 16px; }
+  :root[data-theme='nyar'] .season-hero-image img { object-position: left center; }
+  :root[data-theme='nyar'] .season-hero-image::after { background: linear-gradient(90deg, #f3e1cb80 0%, #f3e1cbad 35%, #f3e1cb50 50%, transparent 73%); }
 }
-@media (max-width: 560px) {
-  :root[data-theme='nyar'] .season-hero-grid { padding-inline: 20px; }
-  :root[data-theme='nyar'] .season-hero-copy { padding: 29px 0 23px; }
-  :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(2.5rem,10vw,3.8rem); margin-bottom: 12px; }
-  :root[data-theme='nyar'] .season-hero-image { min-height: 300px; margin-inline: -20px; }
+@media (max-width: 620px) {
+  :root[data-theme='nyar'] .season-hero-grid { min-height: clamp(575px, 148vw, 700px); padding-inline: 20px; }
+  :root[data-theme='nyar'] .season-hero-copy { max-width: min(100%, 330px); padding: 26px 0 220px; }
+  :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(2.3rem, 10vw, 3.4rem); margin-bottom: 12px; }
+  :root[data-theme='nyar'] .season-hero-copy .season-label { margin-bottom: 12px; }
+  :root[data-theme='nyar'] .season-hero .hero-cta { margin: 18px 0 12px; gap: 8px; }
+  :root[data-theme='nyar'] .season-hero .hero-cta .btn { width: auto; max-width: 100%; padding-inline: clamp(12px, 5vw, 22px); }
+  :root[data-theme='nyar'] .season-hero .season-secondary { min-height: 44px; padding: 8px 12px; background: #f3e1cbe6; border: 0; border-radius: 999px; }
+  :root[data-theme='nyar'] .season-hero .season-hero-note { display: none; }
+  :root[data-theme='nyar'] .season-hero-image img { object-position: 73% center; }
+  :root[data-theme='nyar'] .season-hero-image::after { background: linear-gradient(180deg, #f3e1cbe0 0%, #f3e1cbd4 32%, #f3e1cbad 51%, #f3e1cb40 65%, transparent 80%); }
 }
 
 .product-card .nyar-buy { padding: 8px 12px; font-size: .82rem; white-space: nowrap; }
