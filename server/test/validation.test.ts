@@ -120,6 +120,15 @@ describe('parseOrderLines', () => {
     } finally { delete process.env.STOCK_STORE; resetStockCache(); }
   });
 
+  it('tillåter nyårsskålen som beställningsvara till 599 kr utan lager', async () => {
+    const { id: _id, articleKey: _articleKey, articleNumber: _articleNumber, articles: _articles, ...base } = product;
+    const entry = await createProduct({ ...base, slug: 'nyar-artdeco-skal-2027', category: 'nyar', published: true, stock: 0, price: 599, sizes: undefined });
+    const lines = await parseOrderLines([{ productId: entry.id, quantity: 1, unitPrice: 1 }]);
+    assert.equal(lines[0]!.unitPrice, 599);
+    assert.equal(lines[0]!.madeToOrder, true);
+    assert.equal(await stockFor(entry.id), 0);
+  });
+
   it('kräver namn på nyårsnamnstället och för över det på orderraden', async () => {
     const { id: _id, articleKey: _articleKey, articleNumber: _articleNumber, articles: _articles, ...base } = product;
     const entry = await createProduct({ ...base, slug: 'nyar-personlig-bordsplacering', category: 'nyar', published: true, stock: 0, price: 135, sizes: undefined });

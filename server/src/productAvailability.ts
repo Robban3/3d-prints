@@ -1,4 +1,4 @@
-/** Only the 15 explicitly approved Nyår products may be bought as made-to-order. */
+/** Only the explicitly approved Nyår products may be bought as made-to-order. */
 const newYearOrderSlugs = new Set([
   'nyar-midnight-flaskstall',
   'nyar-toast-glasstall',
@@ -15,6 +15,7 @@ const newYearOrderSlugs = new Set([
   'nyar-ribbon-servettringar-2027',
   'nyar-sculpture-serveringsstall',
   'nyar-masquerade-fotokit',
+  'nyar-artdeco-skal-2027',
 ]);
 type AvailabilityProduct = { category?: string; slug?: string; price?: number };
 
