@@ -41,6 +41,14 @@ it('byter mått, vikt och printtid tillsammans med valt utförande och märker u
   expect(screen.getByText('74 × 38 × 100 mm')).toBeInTheDocument();
   expect(screen.getByText('Ca 18 h')).toBeInTheDocument();
 });
+it('märker kontrollslicade estimat som beräknade i skrivarprogrammet men inte provutskrivna', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({ product: { ...product, slug: 'nyar-artdeco-skal-2027', name: 'Happy New Year 2027', category: 'nyar', price: 599, stock: 0, productionEstimated: true, productionNote: 'Kontrollslicad på Bambu Lab A2L. Faktisk provutskrift återstår.', sizes: undefined }, related: [] });
+  render(<MemoryRouter initialEntries={['/produkter/nyar-artdeco-skal-2027']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText(/beräknade i skrivarprogrammet, inte uppmätta vid provutskrift/)).toBeInTheDocument();
+  expect(screen.queryByText(/inte uppmätta eller beräknade i skrivarprogrammet/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Köp nu' })).toBeEnabled();
+});
+
 it('byter bild vid färg- och storleksval och sparar vald bild i varukorgen', async () => {
   window.localStorage.clear();
   vi.mocked(fetchProduct).mockResolvedValue({ product: { ...product, dimensionsEstimated: true, specificationsPending: true, weightGrams: 0, printTimeHours: 0, sizes: product.sizes?.map(size => ({ ...size, dimensions: size.id === 'mini' ? { width: 47, depth: 160, height: 60 } : { width: 110, depth: 380, height: 140 } })) }, related: [] });

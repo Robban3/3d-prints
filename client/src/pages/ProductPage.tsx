@@ -161,7 +161,7 @@ export function ProductPage() {
               </table>
               {product.dimensionsNote && <p className="field-hint">{product.dimensionsNote}</p>}
               {product.dimensionsEstimated && <p className="field-hint">Preliminära designmått – bekräftas vid provprintning.</p>}
-              {product.productionEstimated && <p className="field-hint">Vikt och printtid är preliminära uppskattningar, inte uppmätta eller beräknade i skrivarprogrammet. {product.productionNote}</p>}
+              {product.productionEstimated && <p className="field-hint">{product.productionNote?.startsWith('Kontrollslicad ') ? 'Vikt och printtid är beräknade i skrivarprogrammet, inte uppmätta vid provutskrift.' : 'Vikt och printtid är preliminära uppskattningar, inte uppmätta eller beräknade i skrivarprogrammet.'} {product.productionNote}</p>}
             </div>
           </div>
 

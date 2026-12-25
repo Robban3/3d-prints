@@ -7,6 +7,7 @@ import { materials as seedMaterials, qualities as seedQualities } from './data/m
 import type { Category, Material, Product, QualityLevel } from './types.ts';
 import { identifyProducts } from './articles.ts';
 import { updateShopCategories } from './categoryUpdate.ts';
+import { updateNewYearBowl } from './newYearBowlUpdate.ts';
 
 /**
  * Katalogen var tidigare en konstant som kompilerades in i servern. För att
@@ -80,6 +81,19 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(categoryUpdate);
+  }
+  const bowlUpdate = updateNewYearBowl(cache!);
+  if (bowlUpdate !== cache) {
+    // Existing remote data is preserved; keep the exact private, pre-update
+    // catalog before atomically persisting the single new listing and marker.
+    const backup = `${CATALOG_FILE()}.before-nyar-artdeco-skal-2027.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(bowlUpdate);
   }
   // Unify older catalog spelling, including catalogs already stored in R2.
   const products = await identifyProducts(cache!.products.map((product) =>
@@ -199,7 +213,12 @@ export async function updateProduct(id: string, patch: Partial<Product>): Promis
 
     // Id:t är nyckeln i ordrar och lagersaldo och får aldrig bytas.
     const original = data.products[index]!;
-    const [updated] = await identifyProducts([{ ...original, ...patch, id, articleKey: original.articleKey, articleNumber: original.articleNumber, articles: original.articles }]);
+    const image = original.image;
+    const bundledImage = image && patch.image?.id === image.id
+      && image.url === `/images/catalog-seed/${image.id}.webp`
+      ? { ...patch.image, url: image.url }
+      : undefined;
+    const [updated] = await identifyProducts([{ ...original, ...patch, ...(bundledImage ? { image: bundledImage } : {}), id, articleKey: original.articleKey, articleNumber: original.articleNumber, articles: original.articles }]);
     if (!updated) throw new Error('Artikelnumret kunde inte uppdateras.');
     const products = [...data.products];
     products[index] = updated;
