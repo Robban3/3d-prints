@@ -77,6 +77,7 @@ export async function reserve(lines: OrderLine[]): Promise<void> {
     const levels = new Map(await load());
     const wanted = new Map<string, number>();
     for (const line of lines) {
+      if (line.madeToOrder) continue;
       wanted.set(line.productId, (wanted.get(line.productId) ?? 0) + line.quantity);
     }
 
@@ -105,6 +106,7 @@ export async function release(lines: OrderLine[]): Promise<void> {
   return serialize(async () => {
     const levels = new Map(await load());
     for (const line of lines) {
+      if (line.madeToOrder) continue;
       const current = levels.get(line.productId);
       if (current === undefined) continue;
       levels.set(line.productId, current + line.quantity);

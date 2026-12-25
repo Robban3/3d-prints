@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CustomerForm } from '../components/CustomerForm';
-import { isNamedOrnament, ornamentNameError } from '../lib/ornamentName';
+import { requiresPersonalName, ornamentNameError } from '../lib/ornamentName';
 import { useCart } from '../lib/cart';
 import { ApiError, createPaymentSession, fetchConfig, placeOrder } from '../lib/api';
 import { KlarnaPayment } from '../components/KlarnaPayment';
@@ -44,7 +44,7 @@ export function CheckoutPage() {
 
   // Beloppet i Klarnas widget måste följa varukorgen, så sessionen görs om när
   // innehållet ändras.
-  const missingNames = items.some(item => isNamedOrnament(item.slug) && Boolean(ornamentNameError(item.personalization ?? '')));
+  const missingNames = items.some(item => requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? '')));
   const cartKey = items.map((item) => `${item.key}x${item.quantity}`).join('|');
   useEffect(() => {
     if (items.length === 0 || missingNames) return;
@@ -199,6 +199,7 @@ export function CheckoutPage() {
 
             <aside className="panel sticky-panel">
               <h2>Din order</h2>
+              {(summary?.lines ?? items).some(item => item.madeToOrder) && <p className="notice">Innehåller beställningsvaror. Leveranstid och slutliga specifikationer bekräftas innan produktionen startar.</p>}
               {(summary?.lines ?? items).map((item, index) => (
                 <div className="summary-row" key={index}>
                   <span>

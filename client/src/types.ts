@@ -160,6 +160,7 @@ export interface CustomerDetails {
 }
 
 export interface OrderLine {
+  madeToOrder?: boolean;
   articleNumber?: string;
   productionSpecs?: { material: string; dimensions: { width: number; depth: number; height: number }; weightGrams: number; printTimeHours: number; estimated: boolean };
   productId: string;

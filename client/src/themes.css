@@ -734,3 +734,6 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
   :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(2.5rem,10vw,3.8rem); margin-bottom: 12px; }
   :root[data-theme='nyar'] .season-hero-image { min-height: 300px; margin-inline: -20px; }
 }
+
+.product-card .nyar-buy { padding: 8px 12px; font-size: .82rem; white-space: nowrap; }
+@media (max-width: 420px) { .product-card .nyar-buy { width: 100%; } }

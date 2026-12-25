@@ -21,6 +21,7 @@ const { outputFiles } = await build({
         { ...base, id: 'personal-bauble', slug: 'julkula-med-namn' },
         { ...base, id: 'empty', slug: 'slut', stock: 0 },
         { ...base, id: 'quote-only', slug: 'specialprodukt', category: 'specialbestallningar', price: 1900 },
+        { ...base, id: 'nyar-buy', slug: 'nyar-midnight-flaskstall', category: 'nyar', price: 285, stock: 0 },
         { ...base, id: 'nyar-quote', slug: 'nyar-glasunderlagg', category: 'nyar', price: 0, stock: 0 },
         { ...base, id: 'hidden', slug: 'dold', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
@@ -119,6 +120,8 @@ test('quote-only products remain discoverable without a price offer or merchant 
   const feed = await (await get('/merchant-feed.xml')).text();
   assert.ok(!feed.includes('<g:id>quote-only</g:id>'));
   assert.ok(!feed.includes('<g:id>nyar-quote</g:id>'));
+  assert.ok(!feed.includes('<g:id>nyar-buy</g:id>'));
+  assert.equal((await schema('/produkter/nyar-midnight-flaskstall')).offers, undefined);
   assert.equal((await schema('/produkter/nyar-glasunderlagg')).offers, undefined);
   const sitemap = await (await get('/sitemap.xml')).text();
   assert.ok(sitemap.includes('https://formlabb.se/produkter/specialprodukt'));

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
-import { isNamedOrnament, ornamentNameError } from '../lib/ornamentName';
+import { requiresPersonalName, ornamentNameError } from '../lib/ornamentName';
 import { useCart } from '../lib/cart';
 import { formatPrice } from '../lib/format';
 import { fetchConfig } from '../lib/api';
@@ -15,7 +15,7 @@ export function CartPage() {
     freeThreshold: 699,
   };
   const shipping = subtotal >= shippingConfig.freeThreshold ? 0 : shippingConfig.fee;
-  const requiresName = (item: typeof items[number]) => isNamedOrnament(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
+  const requiresName = (item: typeof items[number]) => requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
   const missingNames = items.some(requiresName);
   const missingForFreeShipping = shippingConfig.freeThreshold - subtotal;
 
@@ -77,8 +77,9 @@ export function CartPage() {
                       {item.sizeName ? ` · ${item.sizeName}` : ''} · {formatPrice(item.unitPrice)}
                       /st
                     </p>
+                    {item.madeToOrder && <p className="dim">Beställningsvara – leveranstid bekräftas före produktion.</p>}
                     {item.personalization && <p className="cart-personalization">{item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></p>}
-                    {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på {item.slug === 'julkula-med-namn' ? 'julkulan' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
+                    {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på {item.slug === 'julkula-med-namn' ? 'julkulan' : item.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
                     <div className="row">
                       <div className="qty">
                         <button

@@ -94,6 +94,8 @@ export interface Category {
 }
 
 export interface OrderLine {
+  /** Order is manufactured on demand; no stock was reserved. */
+  madeToOrder?: boolean;
   articleNumber?: string;
   productionSpecs?: { material: string; dimensions: { width: number; depth: number; height: number }; weightGrams: number; printTimeHours: number; estimated: boolean };
   productId: string;

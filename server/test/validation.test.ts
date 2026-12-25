@@ -9,6 +9,7 @@ import {
   parseOrderLines,
   parseQuoteRequest,
 } from '../src/validation.ts';
+import { reserve, release, stockFor, resetStockCache } from '../src/stock.ts';
 import { products } from '../src/data/products.ts';
 import { createProduct, findProduct, resetCatalogCache } from '../src/catalog.ts';
 
@@ -97,6 +98,35 @@ describe('parseOrderLines', () => {
         (error: unknown) => error instanceof ValidationError && error.fields['lines.0'] === 'Produkten går bara att beställa via offert.',
       );
     }
+  });
+
+  it('tillåter direkta köp av godkända nyårsprodukter utan påhittat lager och validerar pris på servern', async () => {
+    const { id: _id, articleKey: _articleKey, articleNumber: _articleNumber, articles: _articles, ...base } = product;
+    const entry = await createProduct({ ...base, slug: 'nyar-midnight-flaskstall', category: 'nyar', published: true, stock: 0, price: 285, sizes: undefined });
+    process.env.STOCK_STORE = join(testDirectory, 'nyar-stock.json');
+    resetStockCache();
+    try {
+      const lines = await parseOrderLines([{ productId: entry.id, quantity: 1, unitPrice: 1 }, { productId: product.id, quantity: 1, madeToOrder: true }]);
+      assert.equal(lines[0]!.unitPrice, 285);
+      assert.equal(lines[0]!.madeToOrder, true);
+      assert.equal(lines[1]!.madeToOrder, undefined);
+      const oldStock = await stockFor(product.id);
+      await reserve(lines);
+      assert.equal(await stockFor(entry.id), 0);
+      assert.equal(await stockFor(product.id), oldStock - 1);
+      await release(lines);
+      assert.equal(await stockFor(entry.id), 0);
+      assert.equal(await stockFor(product.id), oldStock);
+    } finally { delete process.env.STOCK_STORE; resetStockCache(); }
+  });
+
+  it('kräver namn på nyårsnamnstället och för över det på orderraden', async () => {
+    const { id: _id, articleKey: _articleKey, articleNumber: _articleNumber, articles: _articles, ...base } = product;
+    const entry = await createProduct({ ...base, slug: 'nyar-personlig-bordsplacering', category: 'nyar', published: true, stock: 0, price: 135, sizes: undefined });
+    await assert.rejects(() => parseOrderLines([{ productId: entry.id, quantity: 1 }]), ValidationError);
+    const lines = await parseOrderLines([{ productId: entry.id, quantity: 1, personalization: 'Åsa' }]);
+    assert.equal(lines[0]!.personalization, 'Åsa');
+    assert.equal(lines[0]!.madeToOrder, true);
   });
 
   it('avvisar tom varukorg', async () => {

@@ -9,6 +9,7 @@ export interface CartItem {
   name: string;
   unitPrice: number;
   quantity: number;
+  madeToOrder?: boolean;
   color: string;
   size?: string;
   sizeName?: string;

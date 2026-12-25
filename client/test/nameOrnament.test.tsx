@@ -65,3 +65,19 @@ it('leder snabbköp av julkulan till det obligatoriska namnvalet', () => {
   expect(screen.getByRole('link', { name: 'Välj personlig text till Julkula med namn' })).toHaveAttribute('href', '/produkter/julkula-med-namn');
   expect(screen.queryByRole('button', { name: /Lägg Julkula med namn/ })).not.toBeInTheDocument();
 });
+
+it('kräver namn på Signature och låter kunden köpa beställningsvaran med rätt namn', async () => {
+  const signature = { ...product, id: 'signature', slug: 'nyar-personlig-bordsplacering', name: 'Signature', category: 'nyar', stock: 0, price: 135 };
+  vi.mocked(fetchProduct).mockResolvedValue({ product: signature, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/nyar-personlig-bordsplacering']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /><Route path="/varukorg" element={<div>Varukorg</div>} /></Routes><CartProof /></CartProvider></MemoryRouter>);
+  const input = await screen.findByLabelText('Namn på namnstället');
+  const buy = screen.getByRole('button', { name: 'Köp nu' });
+  expect(buy).toBeEnabled();
+  await user.click(buy);
+  expect(screen.getByRole('alert')).toHaveTextContent('Skriv namnet');
+  await user.type(input, 'Åsa');
+  await user.click(buy);
+  expect(screen.getByText('Varukorg')).toBeVisible();
+  expect(JSON.parse(screen.getByTestId('cart-items').textContent!)[0]).toMatchObject({ personalization:'Åsa', unitPrice:135, madeToOrder:true });
+});

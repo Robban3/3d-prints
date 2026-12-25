@@ -1,4 +1,4 @@
-import { isComingSoonProduct, isQuoteOnlyProduct, productInquiryPath } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPath } from '../lib/productAvailability';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
@@ -12,7 +12,7 @@ import { formatHours, formatPrice } from '../lib/format';
 import { selectedProductImage } from '../lib/productImage';
 import { NameBaublePreview } from '../components/NameBaublePreview';
 import { NameOrnamentPreview } from '../components/NameOrnamentPreview';
-import { isNamedOrnament, normalizeOrnamentName, ornamentNameError, ornamentGreetingError, ORNAMENT_NAME_MAX_LENGTH } from '../lib/ornamentName';
+import { requiresPersonalName, normalizeOrnamentName, ornamentNameError, ornamentGreetingError, ORNAMENT_NAME_MAX_LENGTH } from '../lib/ornamentName';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from '../components/ProductPrice';
 
@@ -67,6 +67,7 @@ export function ProductPage() {
 
   const comingSoon = isComingSoonProduct(product);
   const quoteOnly = isQuoteOnlyProduct(product);
+  const madeToOrder = isMadeToOrderProduct(product);
   const size = product.sizes?.find((entry) => entry.id === sizeId) ?? product.sizes?.[0];
   const articleNumber = product.articles?.find(entry => entry.color === color && (entry.size ?? '') === (size?.id ?? ''))?.articleNumber ?? product.articleNumber;
   const unitPrice = productPrice(product, size?.priceDelta ?? 0).price;
@@ -87,15 +88,17 @@ export function ProductPage() {
   const printTimeHours = size?.printTimeHours ?? product.printTimeHours;
   const greeting = product.slug === 'var-forsta-jul';
   const bauble = product.slug === 'julkula-med-namn';
-  const personalized = isNamedOrnament(product.slug) || greeting;
+  const signature = product.slug === 'nyar-personlig-bordsplacering';
+  const personalized = requiresPersonalName(product.slug) || greeting;
   const personalText = greeting ? `${normalizeOrnamentName(personalization)} / ${normalizeOrnamentName(secondLine)}` : normalizeOrnamentName(personalization);
-  const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : 'ornamentet') ?? null : null;
+  const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : signature ? 'namnstället' : 'ornamentet') ?? null : null;
 
   function addToCart(goToCart: boolean) {
-    if (!product || comingSoon || quoteOnly) return;
+    if (!product || comingSoon || quoteOnly || (!madeToOrder && product.stock <= 0)) return;
     if (nameError) { setNameTouched(true); document.getElementById('ornament-name')?.focus(); return; }
     add({
       productId: product.id,
+      ...(madeToOrder ? { madeToOrder: true } : {}),
       slug: product.slug,
       name: product.name,
       unitPrice,
@@ -133,7 +136,7 @@ export function ProductPage() {
                   <tr>
                     <th>Material</th>
                     <td>
-                      {(comingSoon || (quoteOnly && product.specificationsPending)) ? 'Fastställs inför produktion' : `${product.material.toUpperCase()} ${product.finish}`}
+                      {(comingSoon || ((quoteOnly || madeToOrder) && product.specificationsPending)) ? 'Fastställs inför produktion' : `${product.material.toUpperCase()} ${product.finish}`}
                     </td>
                   </tr>
                   <tr>
@@ -152,7 +155,7 @@ export function ProductPage() {
                   </tr>
                   <tr>
                     <th>Lagerstatus</th>
-                    <td>{comingSoon ? 'Kommande' : quoteOnly ? 'Tillverkas på förfrågan' : `${product.stock} st i lager`}</td>
+                    <td>{comingSoon ? 'Kommande' : madeToOrder ? 'Tillverkas efter beställning' : quoteOnly ? 'Tillverkas på förfrågan' : `${product.stock} st i lager`}</td>
                   </tr>
                 </tbody>
               </table>
@@ -166,7 +169,7 @@ export function ProductPage() {
             <div>
               <div className="row">
                 <span className="badge badge-accent">
-                  {comingSoon ? 'Beställningsvara' : (quoteOnly && product.specificationsPending) ? 'Specialbeställning' : `${product.material.toUpperCase()} ${product.finish}`}
+                  {comingSoon || madeToOrder ? 'Beställningsvara' : (quoteOnly && product.specificationsPending) ? 'Specialbeställning' : `${product.material.toUpperCase()} ${product.finish}`}
                 </span>
                 {product.reviewCount > 0 && <Rating value={product.rating} count={product.reviewCount} />}
               </div>
@@ -203,9 +206,10 @@ export function ProductPage() {
             <div className="panel">
               <div className="stack" style={{ gap: 20 }}>
                 {productPrice(product, size?.priceDelta ?? 0).sale && <div className="sale-detail"><span className="badge">Fyndhörnan · −{product.discountPercent} %</span><ProductPrice product={product} delta={size?.priceDelta ?? 0} /></div>}
+                {madeToOrder && <p className="notice">Beställningsvara. Produktbilden är en designvisualisering. Slutliga specifikationer och leveranstid bekräftas innan produktionen startar.</p>}
                 {personalized && (
                   <div className="ornament-name-field">
-                    <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : 'Namn på ornamentet'}</label>
+                    <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : signature ? 'Namn på namnstället' : 'Namn på ornamentet'}</label>
                     <input id="ornament-name" className="input" type="text" value={personalization}
                       maxLength={ORNAMENT_NAME_MAX_LENGTH} placeholder={greeting ? 'Vår första' : 'Till exempel Emma'}
                       autoComplete="off" spellCheck={false} required
@@ -217,9 +221,9 @@ export function ProductPage() {
                       <input id="ornament-second-line" className="input" type="text" value={secondLine} maxLength={ORNAMENT_NAME_MAX_LENGTH}
                         autoComplete="off" spellCheck={false} required placeholder="jul"
                         onBlur={() => setNameTouched(true)} onChange={event => { setSecondLine(event.target.value); setAdded(false); }} /></div>}
-                    <p id="ornament-name-hint" className="field-hint">Förhandsvisningen uppdateras när du skriver. Högst {ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.{bauble && ' Lägg varje önskat namn i varukorgen separat.'}</p>
+                    <p id="ornament-name-hint" className="field-hint">{signature ? 'Ange önskat namn.' : 'Förhandsvisningen uppdateras när du skriver.'} Högst {ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.{(bauble || signature) && ' Lägg varje önskat namn i varukorgen separat.'}</p>
                     {nameTouched && nameError && <p id="ornament-name-error" className="field-error" role="alert">{nameError}</p>}
-                    {bauble ? <NameBaublePreview name={personalization} withYear={size?.id === 'med-artal' || size?.id === 'med-artal-med-malarpaket'} /> : <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />}
+                    {signature ? null : bauble ? <NameBaublePreview name={personalization} withYear={size?.id === 'med-artal' || size?.id === 'med-artal-med-malarpaket'} /> : <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />}
                   </div>
                 )}
                 {product.colors.length > 1 && <div>
@@ -289,7 +293,7 @@ export function ProductPage() {
                 </div>
 
                 <div className="row">
-                  <button type="button" className="btn btn-lg" disabled={product.stock <= 0} onClick={() => addToCart(false)}>
+                  <button type="button" className="btn btn-lg" disabled={!madeToOrder && product.stock <= 0} onClick={() => addToCart(false)}>
                     <Icon name="bag" size={20} />
                     Lägg i varukorg
                   </button>
@@ -297,7 +301,7 @@ export function ProductPage() {
                     type="button"
                     className="btn btn-ghost btn-lg"
                     onClick={() => addToCart(true)}
-                    disabled={product.stock <= 0}
+                    disabled={!madeToOrder && product.stock <= 0}
                   >
                     Köp nu
                   </button>

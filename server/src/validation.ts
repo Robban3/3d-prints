@@ -2,7 +2,7 @@ import { findMaterial, findQuality } from './catalog.ts';
 import { QUOTE_LIMITS } from './pricing.ts';
 import type { CustomQuoteRequest, CustomerDetails, OrderLine } from './types.ts';
 import { findProduct } from './catalog.ts';
-import { isQuoteOnlyProduct } from './productAvailability.ts';
+import { isQuoteOnlyProduct, isMadeToOrderProduct } from './productAvailability.ts';
 import { productPrice } from './productPrice.ts';
 import { productArticle } from './articles.ts';
 
@@ -105,10 +105,10 @@ export async function parseOrderLines(input: unknown): Promise<OrderLine[]> {
     }
 
     let personalization: string | undefined;
-    if (product.slug === 'namnornament' || product.slug === 'julkula-med-namn') {
+    if (product.slug === 'namnornament' || product.slug === 'julkula-med-namn' || product.slug === 'nyar-personlig-bordsplacering') {
       personalization = text(raw.personalization).normalize('NFC').replace(/\s+/g, ' ');
       if (!personalization || personalization.length > 24 || !/^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-]\p{L}[\p{L}\p{M}]*)*$/u.test(personalization)) {
-        errors[`lines.${index}.personalization`] = `Ange namn på ${product.slug === 'julkula-med-namn' ? 'julkulan' : 'ornamentet'}: 1–24 tecken, med bokstäver, mellanslag, bindestreck eller apostrof.`;
+        errors[`lines.${index}.personalization`] = `Ange namn på ${product.slug === 'julkula-med-namn' ? 'julkulan' : product.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}: 1–24 tecken, med bokstäver, mellanslag, bindestreck eller apostrof.`;
         continue;
       }
     }
@@ -122,6 +122,7 @@ export async function parseOrderLines(input: unknown): Promise<OrderLine[]> {
     }
     // Priset hämtas alltid från katalogen, aldrig från klienten.
     lines.push({
+      ...(isMadeToOrderProduct(product) ? { madeToOrder: true } : {}),
       articleNumber: productArticle(product, color, size),
       productionSpecs: {
         material: [product.material.toUpperCase(), product.finish].filter(Boolean).join(' '),
