@@ -105,10 +105,10 @@ export async function parseOrderLines(input: unknown): Promise<OrderLine[]> {
     }
 
     let personalization: string | undefined;
-    if (product.slug === 'namnornament') {
+    if (product.slug === 'namnornament' || product.slug === 'julkula-med-namn') {
       personalization = text(raw.personalization).normalize('NFC').replace(/\s+/g, ' ');
       if (!personalization || personalization.length > 24 || !/^\p{L}[\p{L}\p{M}]*(?:[ '\u2019-]\p{L}[\p{L}\p{M}]*)*$/u.test(personalization)) {
-        errors[`lines.${index}.personalization`] = 'Ange namn på ornamentet: 1–24 tecken, med bokstäver, mellanslag, bindestreck eller apostrof.';
+        errors[`lines.${index}.personalization`] = `Ange namn på ${product.slug === 'julkula-med-namn' ? 'julkulan' : 'ornamentet'}: 1–24 tecken, med bokstäver, mellanslag, bindestreck eller apostrof.`;
         continue;
       }
     }

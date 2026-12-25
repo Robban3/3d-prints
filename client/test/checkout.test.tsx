@@ -38,3 +38,12 @@ describe('kassans aktuella pris och betalsession', () => {
     await waitFor(() => expect(placeOrder).toHaveBeenCalledWith(expect.objectContaining({ expectedTotal: 798, lines: [expect.objectContaining({ quantity: 2, personalization: 'Åsa' })] })));
   });
 });
+
+it('hindrar äldre julkulor utan namn från att starta betalsession', async () => {
+  vi.mocked(createPaymentSession).mockClear();
+  localStorage.setItem('formlabb.cart.v1', JSON.stringify([{ key: 'p|Benvit|med-artal', productId: 'p', slug: 'julkula-med-namn', name: 'Julkula med namn', color: 'Benvit', size: 'med-artal', quantity: 1, unitPrice: 149, art: { shape: 'planter', tone: 'benvit' } }]));
+  render(<MemoryRouter><CartProvider><CheckoutPage /></CartProvider></MemoryRouter>);
+  expect(screen.getByRole('heading', { name: 'Välj namn först' })).toBeVisible();
+  await act(async () => {});
+  expect(createPaymentSession).not.toHaveBeenCalled();
+});

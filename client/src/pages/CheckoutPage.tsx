@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CustomerForm } from '../components/CustomerForm';
+import { isNamedOrnament, ornamentNameError } from '../lib/ornamentName';
 import { useCart } from '../lib/cart';
 import { ApiError, createPaymentSession, fetchConfig, placeOrder } from '../lib/api';
 import { KlarnaPayment } from '../components/KlarnaPayment';
@@ -43,9 +44,10 @@ export function CheckoutPage() {
 
   // Beloppet i Klarnas widget måste följa varukorgen, så sessionen görs om när
   // innehållet ändras.
+  const missingNames = items.some(item => isNamedOrnament(item.slug) && Boolean(ornamentNameError(item.personalization ?? '')));
   const cartKey = items.map((item) => `${item.key}x${item.quantity}`).join('|');
   useEffect(() => {
-    if (items.length === 0) return;
+    if (items.length === 0 || missingNames) return;
     let active = true;
     setSessionLoading(true);
     setSession(null);
@@ -83,7 +85,11 @@ export function CheckoutPage() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartKey, refresh]);
+  }, [cartKey, refresh, missingNames]);
+
+  if (missingNames) {
+    return <><PageHeader title="Välj namn först" text="En personlig produkt saknar ett giltigt namn." /><section className="section"><div className="container center"><Link className="btn btn-lg" to="/varukorg">Tillbaka till varukorgen</Link></div></section></>;
+  }
 
   if (items.length === 0) {
     return (

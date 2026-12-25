@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ProductImage } from './ProductImage';
 import { Icon } from './Icon';
 import { selectedProductImage } from '../lib/productImage';
+import { isNamedOrnament } from '../lib/ornamentName';
 import { useCart } from '../lib/cart';
 import type { Product } from '../types';
 import { formatPrice } from '../lib/format';
@@ -22,7 +23,7 @@ export function ProductCard({ product }: { product: Product }) {
   }, [added]);
 
   function quickAdd() {
-    if (comingSoon || quoteOnly) return;
+    if (comingSoon || quoteOnly || isNamedOrnament(product.slug) || product.slug === 'var-forsta-jul') return;
     // Snabbköpet lägger till standardvarianten; färg och storlek ändras på produktsidan.
     add({
       productId: product.id,
@@ -61,7 +62,7 @@ export function ProductCard({ product }: { product: Product }) {
               <Link to={productInquiryPath} aria-label={`Begär offert för ${product.name}`}>Begär offert →</Link>
             </div>
           ) : <ProductPrice product={product} delta={product.sizes?.[0]?.priceDelta ?? 0} />}
-          {!comingSoon && !quoteOnly && (['namnornament', 'var-forsta-jul'].includes(product.slug) ? (
+          {!comingSoon && !quoteOnly && ((isNamedOrnament(product.slug) || product.slug === 'var-forsta-jul') ? (
             <Link className="add-btn" to={`/produkter/${product.slug}`} aria-label={`Välj personlig text till ${product.name}`}>
               <Icon name="bag" size={17} />
             </Link>

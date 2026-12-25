@@ -61,7 +61,7 @@ it('byter bild vid färg- och storleksval och sparar vald bild i varukorgen', as
 
 it('väljer ornament med och utan årtal och sparar utförandet i varukorgen', async () => {
   window.localStorage.clear();
-  const ornament = { ...product, name: 'Julkula med namn', colors: ['Benvit'], optionLabel: 'Årtal', sizes: [{ id: 'utan-artal', name: 'Utan årtal', priceDelta: 0 }, { id: 'med-artal', name: 'Med årtal (2026)', priceDelta: 0 }], variantImages: [{ color: 'Benvit', size: 'utan-artal', image: image('without-year') }, { color: 'Benvit', size: 'med-artal', image: image('with-year') }] };
+  const ornament = { ...product, slug: 'julkula-med-namn', name: 'Julkula med namn', price: 149, colors: ['Benvit'], optionLabel: 'Årtal', sizes: [{ id: 'utan-artal', name: 'Utan årtal', priceDelta: 0 }, { id: 'med-artal', name: 'Med årtal (2026)', priceDelta: 0 }, { id: 'utan-artal-med-malarpaket', name: 'Utan årtal · med målarpaket', priceDelta: 100 }, { id: 'med-artal-med-malarpaket', name: 'Med årtal · med målarpaket', priceDelta: 100 }], variantImages: [{ color: 'Benvit', size: 'utan-artal', image: image('without-year') }, { color: 'Benvit', size: 'med-artal', image: image('with-year') }] };
   vi.mocked(fetchProduct).mockResolvedValue({ product: ornament, related: [] });
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/produkter/julkula-med-namn']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes><CartProof /></CartProvider></MemoryRouter>);
@@ -70,11 +70,29 @@ it('väljer ornament med och utan årtal och sparar utförandet i varukorgen', a
   expect(screen.getByText('Årtal')).toBeInTheDocument();
   expect(screen.queryByText('Färg', { exact: true })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /^Benvit$/ })).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: /Med årtal/ }));
+  const name = screen.getByLabelText('Namn på julkulan');
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Skriv namnet som ska stå på julkulan');
+  expect(JSON.parse(screen.getByTestId('cart-proof').textContent!)).toHaveLength(0);
+  await user.type(name, 'Åsa');
+  expect(screen.getByRole('img', { name: 'Förhandsvisning av julkula med namnet Åsa' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Med årtal (2026)' }));
+  expect(screen.getByRole('img', { name: 'Förhandsvisning av julkula med namnet Åsa och årtal 2026' })).toBeVisible();
   expect(photo).toHaveAttribute('src', '/with-year.webp');
   await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
   await waitFor(() => expect(screen.getByTestId('cart-proof')).toHaveTextContent('Med årtal (2026)'));
   expect(screen.getByTestId('cart-proof')).toHaveTextContent('Benvit');
+  await user.clear(name);
+  await user.type(name, 'Hugo');
+  await user.click(screen.getByRole('button', { name: 'Med årtal · med målarpaket' }));
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  await user.click(screen.getByRole('button', { name: 'Utan årtal · med målarpaket' }));
+  expect(screen.getByRole('img', { name: 'Förhandsvisning av julkula med namnet Hugo' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  const items = JSON.parse(screen.getByTestId('cart-proof').textContent!);
+  expect(items.map((item: any) => [item.personalization, item.size, item.unitPrice])).toEqual([
+    ['Åsa', 'med-artal', 149], ['Hugo', 'med-artal-med-malarpaket', 249], ['Hugo', 'utan-artal-med-malarpaket', 249],
+  ]);
 });
 
 it('visar Bergstemplet som kommande beställningsvara till 6 999 kr utan köpmöjlighet', async () => {

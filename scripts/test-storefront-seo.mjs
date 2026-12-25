@@ -18,6 +18,7 @@ const { outputFiles } = await build({
         { ...base, id: 'large', slug: 'stor', price: 699 },
         { ...base, id: 'sale', slug: 'rea', price: 800, saleReferencePrice: 800, discountPercent: 50 },
         { ...base, id: 'personal', slug: 'namnornament' },
+        { ...base, id: 'personal-bauble', slug: 'julkula-med-namn' },
         { ...base, id: 'empty', slug: 'slut', stock: 0 },
         { ...base, id: 'quote-only', slug: 'specialprodukt', category: 'specialbestallningar', price: 1900 },
         { ...base, id: 'hidden', slug: 'dold', published: false },
@@ -84,7 +85,7 @@ test('offers match checkout shipping, including discounts crossing the free-ship
 });
 
 test('personalized and unavailable products do not get unverified return promises', async () => {
-  for (const slug of ['namnornament', 'slut']) {
+  for (const slug of ['namnornament', 'julkula-med-namn', 'slut']) {
     assert.equal((await schema('/produkter/' + slug)).offers.hasMerchantReturnPolicy, undefined);
   }
 });

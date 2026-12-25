@@ -44,7 +44,7 @@ export function productOffer(product: Product) {
     },
     // The published policy promises 30-day free returns for stock products.
     // Do not infer the terms for made-to-order or personalized products.
-    ...(product.stock > 0 && !['namnornament', 'var-forsta-jul'].includes(product.slug) ? {
+    ...(product.stock > 0 && !['namnornament', 'var-forsta-jul', 'julkula-med-namn'].includes(product.slug) ? {
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
         merchantReturnLink: absolute('/om-oss'),

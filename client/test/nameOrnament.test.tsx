@@ -59,3 +59,9 @@ it('leder till personliga val från produktkortet och validerar hälsningens bå
   expect(ornamentGreetingError('Å'.repeat(24) + ' / ' + 'Ö'.repeat(24))).toBeNull();
   for (const text of ['bara en rad', ' / jul', 'God jul / ', '<script> / jul', 'x'.repeat(25) + ' / jul']) expect(ornamentGreetingError(text)).not.toBeNull();
 });
+
+it('leder snabbköp av julkulan till det obligatoriska namnvalet', () => {
+  render(<MemoryRouter><CartProvider><ProductCard product={{ ...product, slug: 'julkula-med-namn', name: 'Julkula med namn' }} /></CartProvider></MemoryRouter>);
+  expect(screen.getByRole('link', { name: 'Välj personlig text till Julkula med namn' })).toHaveAttribute('href', '/produkter/julkula-med-namn');
+  expect(screen.queryByRole('button', { name: /Lägg Julkula med namn/ })).not.toBeInTheDocument();
+});

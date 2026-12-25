@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
+import { isNamedOrnament, ornamentNameError } from '../lib/ornamentName';
 import { useCart } from '../lib/cart';
 import { formatPrice } from '../lib/format';
 import { fetchConfig } from '../lib/api';
@@ -14,6 +15,8 @@ export function CartPage() {
     freeThreshold: 699,
   };
   const shipping = subtotal >= shippingConfig.freeThreshold ? 0 : shippingConfig.fee;
+  const requiresName = (item: typeof items[number]) => isNamedOrnament(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
+  const missingNames = items.some(requiresName);
   const missingForFreeShipping = shippingConfig.freeThreshold - subtotal;
 
   if (items.length === 0) {
@@ -75,7 +78,7 @@ export function CartPage() {
                       /st
                     </p>
                     {item.personalization && <p className="cart-personalization">{item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></p>}
-                    {item.slug === 'namnornament' && !item.personalization && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på ornamentet</Link> och ersätt den här raden innan du går till kassan.</p>}
+                    {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på {item.slug === 'julkula-med-namn' ? 'julkulan' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
                     <div className="row">
                       <div className="qty">
                         <button
@@ -131,9 +134,9 @@ export function CartPage() {
                   Handla för {formatPrice(missingForFreeShipping)} till så bjuder vi på frakten.
                 </p>
               )}
-              <Link className="btn btn-block btn-lg" to="/kassa" style={{ marginTop: 18 }}>
+              {missingNames ? <p className="notice notice-error" role="alert">Välj namn för de personliga produkterna innan du går till kassan.</p> : <Link className="btn btn-block btn-lg" to="/kassa" style={{ marginTop: 18 }}>
                 Till kassan
-              </Link>
+              </Link>}
               <p className="dim" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>
                 Alla priser inkl. moms · 30 dagars öppet köp
               </p>

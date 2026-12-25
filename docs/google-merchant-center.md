@@ -11,8 +11,8 @@ Sverige. Transporttid har inte lagts till eftersom den inte är fastställd i
 butikens publicerade villkor.
 
 Lagerprodukter får returdata enligt `/om-oss`: 30 dagar, retur per post och
-kostnadsfri returetikett. Returdata utelämnas för slut i lager och de två
-personaliserade produkterna `namnornament` och `var-forsta-jul`, tills deras villkor
+kostnadsfri returetikett. Returdata utelämnas för slut i lager och de
+personaliserade produkterna `namnornament`, `var-forsta-jul` och `julkula-med-namn`, tills deras villkor
 har bekräftats. Varningar om returdata kan därför kvarstå för dessa produkter.
 Påhittade recensioner eller betyg läggs inte till för att ta bort Googles varningar.
 

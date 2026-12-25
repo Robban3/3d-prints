@@ -10,8 +10,9 @@ import { useAsync } from '../lib/useAsync';
 import { useCart } from '../lib/cart';
 import { formatHours, formatPrice } from '../lib/format';
 import { selectedProductImage } from '../lib/productImage';
+import { NameBaublePreview } from '../components/NameBaublePreview';
 import { NameOrnamentPreview } from '../components/NameOrnamentPreview';
-import { normalizeOrnamentName, ornamentNameError, ornamentGreetingError, ORNAMENT_NAME_MAX_LENGTH } from '../lib/ornamentName';
+import { isNamedOrnament, normalizeOrnamentName, ornamentNameError, ornamentGreetingError, ORNAMENT_NAME_MAX_LENGTH } from '../lib/ornamentName';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from '../components/ProductPrice';
 
@@ -85,9 +86,10 @@ export function ProductPage() {
   const weightGrams = size?.weightGrams ?? product.weightGrams;
   const printTimeHours = size?.printTimeHours ?? product.printTimeHours;
   const greeting = product.slug === 'var-forsta-jul';
-  const personalized = product.slug === 'namnornament' || greeting;
+  const bauble = product.slug === 'julkula-med-namn';
+  const personalized = isNamedOrnament(product.slug) || greeting;
   const personalText = greeting ? `${normalizeOrnamentName(personalization)} / ${normalizeOrnamentName(secondLine)}` : normalizeOrnamentName(personalization);
-  const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization) : null;
+  const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : 'ornamentet') ?? null : null;
 
   function addToCart(goToCart: boolean) {
     if (!product || comingSoon || quoteOnly) return;
@@ -203,7 +205,7 @@ export function ProductPage() {
                 {productPrice(product, size?.priceDelta ?? 0).sale && <div className="sale-detail"><span className="badge">Fyndhörnan · −{product.discountPercent} %</span><ProductPrice product={product} delta={size?.priceDelta ?? 0} /></div>}
                 {personalized && (
                   <div className="ornament-name-field">
-                    <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : 'Namn på ornamentet'}</label>
+                    <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : 'Namn på ornamentet'}</label>
                     <input id="ornament-name" className="input" type="text" value={personalization}
                       maxLength={ORNAMENT_NAME_MAX_LENGTH} placeholder={greeting ? 'Vår första' : 'Till exempel Emma'}
                       autoComplete="off" spellCheck={false} required
@@ -215,9 +217,9 @@ export function ProductPage() {
                       <input id="ornament-second-line" className="input" type="text" value={secondLine} maxLength={ORNAMENT_NAME_MAX_LENGTH}
                         autoComplete="off" spellCheck={false} required placeholder="jul"
                         onBlur={() => setNameTouched(true)} onChange={event => { setSecondLine(event.target.value); setAdded(false); }} /></div>}
-                    <p id="ornament-name-hint" className="field-hint">Förhandsvisningen uppdateras när du skriver. Högst {ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.</p>
+                    <p id="ornament-name-hint" className="field-hint">Förhandsvisningen uppdateras när du skriver. Högst {ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.{bauble && ' Lägg varje önskat namn i varukorgen separat.'}</p>
                     {nameTouched && nameError && <p id="ornament-name-error" className="field-error" role="alert">{nameError}</p>}
-                    <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />
+                    {bauble ? <NameBaublePreview name={personalization} withYear={size?.id === 'med-artal' || size?.id === 'med-artal-med-malarpaket'} /> : <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />}
                   </div>
                 )}
                 {product.colors.length > 1 && <div>

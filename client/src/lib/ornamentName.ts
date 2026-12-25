@@ -1,3 +1,7 @@
+export function isNamedOrnament(slug: string): boolean {
+  return slug === 'namnornament' || slug === 'julkula-med-namn';
+}
+
 export const ORNAMENT_NAME_MAX_LENGTH = 24;
 export function normalizeOrnamentName(value: string): string {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ');
