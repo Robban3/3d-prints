@@ -16,9 +16,9 @@ const links = [
 
 const categoryIcons: Record<string, IconName> = {
   inredning: 'home', kontor: 'desk', kok: 'kitchen', prylar: 'hobby',
-  tillbehor: 'cube', julkollektionen: 'tree', halloween: 'pumpkin',
+  tillbehor: 'cube', julkollektionen: 'tree', halloween: 'pumpkin', nyar: 'sparkle',
 };
-const seasonalIds = new Set(['julkollektionen', 'halloween']);
+const seasonalIds = new Set(['julkollektionen', 'halloween', 'nyar']);
 
 export function Header() {
   const { itemCount } = useCart();

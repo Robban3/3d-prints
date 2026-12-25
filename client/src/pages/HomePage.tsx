@@ -36,7 +36,7 @@ export function HomePage() {
 
   const products = data?.products ?? [];
   const popular = [...products]
-    .filter(product => product.featured && product.published !== false)
+    .filter(product => (theme === 'nyar' ? product.category === 'nyar' : product.featured) && product.published !== false)
     .sort((a, b) => b.rating * b.reviewCount - a.rating * a.reviewCount)
     .slice(0, 4);
   return (
@@ -64,8 +64,8 @@ export function HomePage() {
           <div className="collection-heading">
             <h2 id="featured-heading">{theme === 'nordic' ? 'Utvalt för dig' : design.collection}</h2>
             <span className="collection-rule" aria-hidden="true" />
-            <Link className="link-arrow" to="/produkter">
-              Visa alla produkter
+            <Link className="link-arrow" to={theme === 'nyar' ? '/produkter?kategori=nyar' : '/produkter'}>
+              {theme === 'nyar' ? 'Visa hela nyårskollektionen' : 'Visa alla produkter'}
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -87,11 +87,11 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="season-section container" aria-label="Inspiration inför julen">
+      {theme !== 'nyar' && <section className="season-section container" aria-label="Inspiration inför julen">
         <div className="season-intro"><div className="collection-heading"><h2>Gör plats för julen</h2><span className="collection-rule" aria-hidden="true" /></div><h3>Lite mer personligt. Lite mer du.</h3><p>Upptäck 3D-printade inredningsdetaljer, unika julklappar och personliga skatter – alla formgivna och tillverkade lokalt i Sverige.</p></div>
         <Link className="season-card photo-card" to="/julkollektionen"><ResponsiveImage src="/images/campaign/gifts.webp" alt="Spiralvas, julstjärna och inslagen julklapp" loading="lazy" sizes="(max-width: 700px) 100vw, 50vw" /><span className="photo-card-copy"><strong>Presenter med personlighet</strong><span>Unika gåvor som håller länge.</span></span><Icon name="arrowRight" size={22} /></Link>
         <Link className="season-card photo-card" to="/egen-print"><ResponsiveImage src="/images/campaign/wrapping.webp" alt="Händer som knyter ett vinrött band kring en julklapp" loading="lazy" sizes="(max-width: 700px) 100vw, 50vw" /><span className="photo-card-copy"><strong>Din idé, vår verkstad</strong><span>Vi 3D-printar din design.</span></span><Icon name="arrowRight" size={22} /></Link>
-      </section>
+      </section>}
 
 
       <section className="home-workshop">

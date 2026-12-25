@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { AppearanceProvider } from '../src/lib/appearance';
+import { SeasonHero } from '../src/components/SeasonHero';
 import { ThemeManager } from '../src/components/admin/ThemeManager';
 import { ThemePreviewBar } from '../src/components/ThemePreviewBar';
 import { fetchAdminAppearance, fetchAppearance, saveAppearance } from '../src/lib/api';
@@ -48,6 +49,20 @@ describe('design och teman', () => {
     expect(saveAppearance).toHaveBeenCalledWith('test-admin', 'studio');
     expect(document.documentElement.dataset.theme).toBe('studio');
     expect(screen.queryByRole('button', { name: 'Avsluta förhandsvisning' })).not.toBeInTheDocument();
+  });
+
+  it('kan aktivera Nyår och visar rätt huvudbild och kategorilänk', async () => {
+    vi.mocked(saveAppearance).mockResolvedValue({ appearance: { theme: 'nyar' } });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AppearanceProvider><SeasonHero /><ThemeManager token="test-admin" onUnauthorized={vi.fn()} /></AppearanceProvider></MemoryRouter>);
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Nyår 2027/ })).toBeEnabled());
+    await user.click(screen.getByRole('radio', { name: /Nyår 2027/ }));
+    await user.click(screen.getByRole('button', { name: 'Aktivera tema' }));
+    await screen.findByText('Nyår 2027 är nu aktivt för alla besökare.');
+    expect(saveAppearance).toHaveBeenCalledWith('test-admin', 'nyar');
+    expect(screen.getByRole('heading', { name: /Fira in 2027 med stil/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Utforska nyårskollektionen' })).toHaveAttribute('href','/produkter?kategori=nyar');
+    expect(screen.getByRole('img', { name: /Designvisualisering av nyårsdukning/ })).toHaveAttribute('src','/images/themes/nyar.webp');
   });
 
   it('behåller det publicerade temat och visar fel när sparandet misslyckas', async () => {

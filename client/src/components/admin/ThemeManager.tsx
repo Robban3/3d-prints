@@ -51,7 +51,7 @@ export function ThemeManager({ token, onUnauthorized }: { token: string; onUnaut
   return (
     <div className="theme-manager">
       <div className="spread section-head">
-        <div><span className="eyebrow">Butikens uttryck</span><h2>Välj butikens tema</h2><p className="muted">{themes.length} teman, inklusive Halloween. Förhandsvisa innan du aktiverar för alla besökare.</p></div>
+        <div><span className="eyebrow">Butikens uttryck</span><h2>Välj butikens tema</h2><p className="muted">{themes.length} teman, inklusive Nyår och Halloween. Förhandsvisa innan du aktiverar för alla besökare.</p></div>
         <span className="theme-active-label">Aktivt: {themeFor(active).name}</span>
       </div>
       {loading && <p role="status">Hämtar aktuellt tema…</p>}

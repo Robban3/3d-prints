@@ -697,3 +697,40 @@ h1, h2, .season-intro h2, .section-head h2, .custom-pitch h2 {
 .shop-category-link[aria-current='page'] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor; font-weight: 800; }
 .shop-category-link:hover { text-decoration: underline; }
 .shop-category-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Nyår 2027 – varma champagnefärger, smaragdgrönt och mässing. */
+:root[data-theme='nyar'] {
+  color-scheme: light;
+  --bg: #fbf5eb; --bg-alt: #f0e2d0; --surface: #fffaf3; --surface-2: #e8dfcd;
+  --card: #fffaf3; --border: #ded0b8; --border-strong: #ad926a;
+  --text: #173b30; --text-muted: #615443; --text-dim: #75634c;
+  --accent: #79551f; --accent-strong: #5e3d12; --accent-soft: #b989431c;
+  --accent-btn: #173b30; --accent-btn-hover: #264f3f; --accent-ink: #fff9ec;
+  --theme-heading: Georgia, 'Times New Roman', serif; --theme-heading-weight: 400;
+  --theme-top: #173b30; --theme-top-ink: #fff3da;
+  --theme-footer: #173b30; --theme-footer-ink: #f8eddb;
+  --theme-art: #eee1cd; --theme-art-two: #eadcc7; --theme-radius: 8px;
+}
+:root[data-theme='nyar'] .season-hero { position: relative; background: #e8cdb5; }
+:root[data-theme='nyar'] .season-hero-grid { position: static; grid-template-columns: 39% 61%; min-height: clamp(490px, 42vw, 650px); }
+:root[data-theme='nyar'] .season-hero-copy { padding: 48px 25px 48px 0; max-width: 480px; }
+:root[data-theme='nyar'] .season-hero h1 { font-size: clamp(3rem, 5.2vw, 5.5rem); line-height: 1.06; }
+:root[data-theme='nyar'] .season-hero h1 span { color: #79551f; font-style: italic; }
+:root[data-theme='nyar'] .season-hero-copy > p { line-height: 1.55; }
+:root[data-theme='nyar'] .season-hero-image { position: absolute; inset: 0; margin: 0; min-height: 0; overflow: hidden; }
+:root[data-theme='nyar'] .season-hero-image img { object-position: 70% 59%; }
+:root[data-theme='nyar'] .season-hero-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#f3e1cb 0%,#f3e1cbee 27%,#f3e1cb70 38%,transparent 53%); pointer-events: none; }
+:root[data-theme='nyar'] .season-image-caption { display: none; }
+@media (max-width: 900px) {
+  :root[data-theme='nyar'] .season-hero-grid { grid-template-columns: 1fr; min-height: 0; }
+  :root[data-theme='nyar'] .season-hero-copy { max-width: 680px; padding: 36px 0 24px; }
+  :root[data-theme='nyar'] .season-hero-image { position: relative; min-height: clamp(300px, 63vw, 480px); margin-inline: -24px; }
+  :root[data-theme='nyar'] .season-hero-image img { object-position: right center; }
+  :root[data-theme='nyar'] .season-hero-image::after { display: none; }
+}
+@media (max-width: 560px) {
+  :root[data-theme='nyar'] .season-hero-grid { padding-inline: 20px; }
+  :root[data-theme='nyar'] .season-hero-copy { padding: 29px 0 23px; }
+  :root[data-theme='nyar'] .season-hero h1 { font-size: clamp(2.5rem,10vw,3.8rem); margin-bottom: 12px; }
+  :root[data-theme='nyar'] .season-hero-image { min-height: 300px; margin-inline: -20px; }
+}
