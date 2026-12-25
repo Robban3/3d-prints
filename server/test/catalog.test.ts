@@ -350,13 +350,14 @@ describe('slugify', () => {
 });
 
 it('sparar offertprodukter utan fast pris, men kräver fortsatt pris i övriga kategorier', () => {
-  const specialOptions = { ...options, categoryIds: [...categoryIds, 'specialbestallningar'] };
+  const specialOptions = { ...options, categoryIds: [...categoryIds, 'specialbestallningar', 'nyar'] };
   const draft = validInput({
     category: 'specialbestallningar', price: undefined, printTimeHours: 48, weightGrams: 0,
     dimensions: { width: 0, depth: 0, height: 150 }, specificationsPending: true,
   });
   const saved = parseProductInput(draft, specialOptions);
   assert.equal(saved.price, 0);
+  assert.equal(parseProductInput({ ...draft, category: 'nyar', price: 0 }, specialOptions).price, 0);
   assert.equal(parseProductInput({ ...draft, price: 1900 }, specialOptions).price, 1900);
   for (const price of [-1, 0.5, 100001]) {
     assert.throws(() => parseProductInput({ ...draft, price }, specialOptions),

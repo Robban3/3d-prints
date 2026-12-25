@@ -63,6 +63,13 @@ describe('ProductCard', () => {
     expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
   });
 
+  it('visar nyårsdesign som pris på förfrågan utan snabbköp', () => {
+    renderWithRouter(<ProductCard product={{ ...product, slug: 'nyar-gatsby-glasunderlagg', name: 'Gatsby', category: 'nyar', price: 0, stock: 0, specificationsPending: true }} />);
+    expect(screen.getByText('Pris på förfrågan')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Begär offert för Gatsby' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /i varukorgen/i })).not.toBeInTheDocument();
+  });
+
   it('visar fast 1 900 kr för en specialbeställning utan snabbköp', () => {
     renderWithRouter(<ProductCard product={{ ...product, slug: 'skull', name: 'Skull', category: 'specialbestallningar', price: 1900, stock: 5 }} />);
     expect(screen.getByText(/^1\s900\s*kr$/)).toBeVisible();
