@@ -59,23 +59,18 @@ export function KlarnaPayment({ session, loading, error }: Props) {
       {(error || widgetError) && <p className="notice notice-error">{error ?? widgetError}</p>}
 
       {session?.test && (
-        <div className="klarna-placeholder">
-          <span className="klarna-mark" aria-hidden="true">
-            Klarna
-          </span>
-          <div>
-            <strong>Testläge</strong>
-            <p>
-              Klarnas widget visas här när butiken har API-nycklar. Just nu läggs ordern utan att
-              någon betalning genomförs. Vi kontaktar dig för att bekräfta ordern och betalningen.
-            </p>
-          </div>
+        <div className="notice">
+          <strong>Betalning efter bekräftelse</strong>
+          <p>Ingen betalning genomförs i kassan. Vi kontaktar dig för att bekräfta din beställning och komma överens om betalningen.</p>
         </div>
       )}
 
+      {session?.sandbox && !session.test && (
+        <p className="notice">Testbetalning – detta är en testmiljö. Ingen riktig betalning genomförs.</p>
+      )}
       <div id={CONTAINER_ID} />
 
-      {session && !session.test && !loading && (
+      {session && !session.test && !session.sandbox && !loading && (
         <p className="dim" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>
           <Icon name="shield" size={13} /> Betalningen hanteras av Klarna. Inga betaluppgifter
           lagras hos oss.

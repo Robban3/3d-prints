@@ -132,8 +132,9 @@ export interface PaymentDetails {
   reference?: string;
   status: 'auktoriserad' | 'avvaktar' | 'obetald';
   fraudStatus?: string;
-  /** True när ordern lades utan Klarna-nycklar, dvs. i testläge. */
+  /** True när ingen skarp betalning sker (manuell eller sandbox). */
   test: boolean;
+  sandbox?: boolean;
 }
 
 export interface Order {

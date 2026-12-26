@@ -9,7 +9,7 @@ import type { Product } from '../types';
 import { formatPrice } from '../lib/format';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from './ProductPrice';
-import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPath } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor } from '../lib/productAvailability';
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -62,7 +62,7 @@ export function ProductCard({ product }: { product: Product }) {
           {quoteOnly ? (
             <div className="stack" style={{ gap: 5 }}>
               <span className="price">{product.price > 0 ? formatPrice(product.price) : 'Pris på förfrågan'}</span>
-              <Link to={productInquiryPath} aria-label={`Begär offert för ${product.name}`}>Begär offert →</Link>
+              <Link to={productInquiryPathFor(product)} aria-label={`Begär offert för ${product.name}`}>Begär offert →</Link>
             </div>
           ) : <ProductPrice product={product} delta={product.sizes?.[0]?.priceDelta ?? 0} />}
           {madeToOrder ? (requiresPersonalName(product.slug) ? <Link className="btn nyar-buy" to={`/produkter/${product.slug}`}>Köp nu</Link> : <button type="button" className="btn nyar-buy" onClick={() => quickAdd(true)}>Köp nu</button>) : !comingSoon && !quoteOnly && ((requiresPersonalName(product.slug) || product.slug === 'var-forsta-jul') ? (

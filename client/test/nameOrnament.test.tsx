@@ -9,7 +9,7 @@ import { normalizeOrnamentName, ornamentNameError, ornamentGreetingError } from 
 import { ProductCard } from '../src/components/ProductCard';
 import type { Product } from '../src/types';
 
-vi.mock('../src/lib/api', () => ({ fetchProduct: vi.fn() }));
+vi.mock('../src/lib/api', () => ({ fetchProduct: vi.fn(), fetchConfig: vi.fn().mockResolvedValue({ shipping: { fee: 59, freeThreshold: 699 } }) }));
 const product: Product = { id: 'ornament', slug: 'namnornament', name: 'Personligt namnornament', tagline: 'Med ditt namn', description: 'Personligt ornament.', category: 'jul', price: 149, material: 'pla', finish: 'Matt', colors: ['Benvit'], highlights: [], stock: 25, rating: 0, reviewCount: 0, featured: false, dimensions: { width: 100, depth: 5, height: 115 }, weightGrams: 20, printTimeHours: 1, art: { shape: 'gearFidget', tone: 'benvit' } };
 function CartProof() { return <output data-testid="cart-items">{JSON.stringify(useCart().items)}</output>; }
 
@@ -80,4 +80,16 @@ it('kräver namn på Signature och låter kunden köpa beställningsvaran med r�
   await user.click(buy);
   expect(screen.getByText('Varukorg')).toBeVisible();
   expect(JSON.parse(screen.getByTestId('cart-items').textContent!)[0]).toMatchObject({ personalization:'Åsa', unitPrice:135, madeToOrder:true });
+});
+
+it('leder fast mobilköpknapp till namnvalet utan att lägga odekorerad vara i varukorgen', async () => {
+  window.localStorage.clear();
+  vi.mocked(fetchProduct).mockResolvedValue({ product, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/namnornament']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes><CartProof /></CartProvider></MemoryRouter>);
+  const name = await screen.findByLabelText('Namn på ornamentet');
+  await user.click(screen.getByRole('button', { name: 'Välj personlig text och köp' }));
+  expect(name).toHaveFocus();
+  expect(screen.getByRole('alert')).toHaveTextContent('Skriv namnet');
+  expect(JSON.parse(screen.getByTestId('cart-items').textContent!)).toHaveLength(0);
 });

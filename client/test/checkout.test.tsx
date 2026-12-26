@@ -29,6 +29,9 @@ describe('kassans aktuella pris och betalsession', () => {
     const session = { clientToken: 'mock', paymentMethodCategories: [], test: true };
     await act(async () => complete({ session, amount: 45800, summary: { lines: [{ productId: 'p', name: 'Produkt', color: 'Vit', quantity: 1, unitPrice: 399 }], subtotal: 399, shipping: 59, total: 458 } }));
     expect(screen.getByText('458 kr')).toBeInTheDocument();
+    expect(screen.getByText('Ordersumma')).toBeVisible();
+    expect(screen.getByText('Ingen betalning tas ut i kassan. Vi kontaktar dig om betalning när ordern har bekräftats.')).toBeVisible();
+    expect(screen.getByText(/Leveranstiden för din order bekräftas före produktion/)).toBeVisible();
     expect(button).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Ändra antal' }));
     expect(button).toBeDisabled();
@@ -46,4 +49,14 @@ it('hindrar äldre julkulor utan namn från att starta betalsession', async () =
   expect(screen.getByRole('heading', { name: 'Välj namn först' })).toBeVisible();
   await act(async () => {});
   expect(createPaymentSession).not.toHaveBeenCalled();
+});
+
+it('visar leveransförbehåll för nyårsbeställningsvaror innan beställningen slutförs', async () => {
+  localStorage.setItem('formlabb.cart.v1', JSON.stringify([{ key: 'p|Guld|-', productId: 'p', slug: 'nyar-midnight-flaskstall', name: 'Midnight', color: 'Guld', madeToOrder: true, quantity: 1, unitPrice: 285, art: { shape: 'planter', tone: 'benvit' } }]));
+  vi.mocked(createPaymentSession).mockResolvedValue({session: {clientToken: 'mock', paymentMethodCategories: [], test: true}, amount: 34400, summary: {lines: [{productId: 'p', name: 'Midnight', color: 'Guld', quantity: 1, unitPrice: 285, madeToOrder: true}], subtotal: 285, shipping: 59, total: 344}});
+  render(<MemoryRouter><CartProvider><CheckoutPage /></CartProvider></MemoryRouter>);
+  expect(await screen.findByText('344 kr')).toBeVisible();
+  expect(screen.getByText(/Leveranstiden för din order bekräftas före produktion/)).toBeVisible();
+  expect(screen.getByText(/Leverans före nyår är inte garanterad/)).toBeVisible();
+  expect(screen.queryByText(/Lagervaror skickas normalt/)).not.toBeInTheDocument();
 });

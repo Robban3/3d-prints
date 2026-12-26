@@ -101,7 +101,7 @@ export interface ShopConfig {
   };
   shipping: { fee: number; freeThreshold: number };
   upload: { maxBytes: number; extensions: string[] };
-  payment: { provider: 'klarna'; live: boolean };
+  payment: { provider: 'klarna'; live: boolean; sandbox?: boolean };
 }
 
 export interface PaymentSession {
@@ -109,6 +109,7 @@ export interface PaymentSession {
   paymentMethodCategories: Array<{ identifier: string; name: string }>;
   /** True när servern saknar Klarna-nycklar och ingen riktig betalning sker. */
   test: boolean;
+  sandbox?: boolean;
 }
 
 export interface PaymentDetails {
@@ -117,6 +118,7 @@ export interface PaymentDetails {
   status: 'auktoriserad' | 'avvaktar' | 'obetald';
   fraudStatus?: string;
   test: boolean;
+  sandbox?: boolean;
 }
 
 export interface UploadedFile {

@@ -146,7 +146,7 @@ function CustomPrintOrder() {
       <PageHeader
         eyebrow="Egen print"
         title="Beställ ditt eget printjobb"
-        text="Fyll i vad du vill ha printat så räknar vi fram pris och leveranstid direkt. Vi tar emot allt från en enda reservdel till serier på hundratals delar."
+        text="Fyll i vad du vill ha printat för att se en pris- och tidsuppskattning. Vi bekräftar leveranstiden innan produktionen startar. Vi tar emot allt från en enda reservdel till serier på hundratals delar."
       />
       <section className="section">
         <div className="container">
@@ -384,7 +384,7 @@ function CustomPrintOrder() {
                   <div className="notice">
                     <strong>Beräknad printtid:</strong> {formatHours(quote.estimatedPrintHours)}
                     <br />
-                    <strong>Leverans:</strong> {quote.estimatedDeliveryDays} arbetsdagar
+                    <strong>Preliminär leveranstid:</strong> {quote.estimatedDeliveryDays} arbetsdagar. Bekräftas innan produktionen startar.
                   </div>
                 </>
               )}

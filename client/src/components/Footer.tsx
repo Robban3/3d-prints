@@ -12,7 +12,7 @@ export function Footer() {
             </Link>
             <p style={{ maxWidth: '34ch' }}>
               Vi designar och printar i egen verkstad i Göteborg. Åtta maskiner, ingen mellanhand
-              och produktion som startar samma dag du beställer.
+              och leveranstid som anpassas efter produkten.
             </p>
           </div>
           <div>

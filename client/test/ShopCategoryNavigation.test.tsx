@@ -45,15 +45,28 @@ it('visar navigerbara kategorier över filtren och behåller sök, material och 
   openShop('/produkter?sok=vas&kategori=inredning');
   const user = userEvent.setup();
   const nav = await screen.findByRole('navigation', { name: 'Handla efter kategori' });
+  const categories = within(nav).getByRole('button', { name: 'Kategorier' });
+  expect(categories).toHaveAttribute('aria-expanded', 'false');
+  expect(within(nav).queryByRole('link', { name: 'Hem & inredning' })).not.toBeInTheDocument();
+  await user.click(categories);
   expect(await within(nav).findByRole('link', { name: 'Hem & inredning' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('searchbox', { name: 'Sök' })).toBeVisible();
+  expect(screen.queryByRole('combobox', { name: 'Material' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Filtrera & sortera' }));
   expect(screen.queryByRole('combobox', { name: 'Kategori' })).not.toBeInTheDocument();
   await user.selectOptions(screen.getByRole('combobox', { name: 'Material' }), 'petg');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Sortering' }), 'price-desc');
   await user.click(within(nav).getByRole('link', { name: 'Halloween' }));
   expect(screen.getByTestId('location')).toHaveTextContent('/produkter?sok=vas&kategori=halloween');
+  expect(categories).toHaveAttribute('aria-expanded', 'false');
   expect(screen.getByRole('searchbox', { name: 'Sök' })).toHaveValue('vas');
   expect(screen.getByRole('combobox', { name: 'Material' })).toHaveValue('petg');
   expect(screen.getByRole('combobox', { name: 'Sortering' })).toHaveValue('price-desc');
+  await user.click(screen.getByRole('button', { name: 'Visa produkter' }));
+  expect(screen.queryByRole('combobox', { name: 'Material' })).not.toBeInTheDocument();
+  expect(screen.getByText('PETG · Högsta pris')).toBeVisible();
+  await user.click(screen.getByRole('button', { name: /Filtrera & sortera/ }));
+  expect(screen.getByRole('combobox', { name: 'Material' })).toHaveValue('petg');
   await waitFor(() => expect(fetchProducts).toHaveBeenLastCalledWith({ category: 'halloween' }));
 });
 
@@ -61,22 +74,42 @@ it('behåller den kanoniska julrutten och tar bara bort kategorin vid återgång
   openShop('/produkter?kategori=halloween&sok=gran');
   const user = userEvent.setup();
   const nav = await screen.findByRole('navigation', { name: 'Handla efter kategori' });
+  await user.click(within(nav).getByRole('button', { name: 'Kategorier' }));
   const christmas = await within(nav).findByRole('link', { name: 'Julkollektionen' });
   expect(christmas).toHaveAttribute('href', '/julkollektionen?sok=gran');
   await user.click(christmas);
   expect(screen.getByTestId('location')).toHaveTextContent('/julkollektionen?sok=gran');
+  await user.click(await screen.findByRole('button', { name: 'Kategorier' }));
   expect(await screen.findByRole('link', { name: 'Julkollektionen', current: 'page' })).toBeVisible();
   await waitFor(() => expect(fetchProducts).toHaveBeenLastCalledWith({ category: 'julkollektionen' }));
   await user.click(screen.getByRole('link', { name: 'Alla produkter' }));
   expect(screen.getByTestId('location')).toHaveTextContent('/produkter?sok=gran');
+  await user.click(screen.getByRole('button', { name: 'Kategorier' }));
   expect(screen.getByRole('link', { name: 'Alla produkter', current: 'page' })).toBeVisible();
 });
 
 it('ändrar inte Fyndhörnans kategoriurval eller rutt', async () => {
   openShop('/fyndhornan?sok=vas');
   const user = userEvent.setup();
+  expect(screen.queryByRole('combobox', { name: 'Kategori' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Filtrera & sortera' }));
   await screen.findByRole('option', { name: 'Julkollektionen' });
   await user.selectOptions(screen.getByRole('combobox', { name: 'Kategori' }), 'julkollektionen');
   expect(screen.getByTestId('location')).toHaveTextContent('/fyndhornan?sok=vas&kategori=julkollektionen');
   expect(screen.queryByRole('navigation', { name: 'Handla efter kategori' })).not.toBeInTheDocument();
+});
+
+it('visar en bildbaserad kategoriöversikt på alla produkter och låter kunden fälla ihop den', async () => {
+  openShop('/produkter');
+  const user = userEvent.setup();
+  const nav = await screen.findByRole('navigation', { name: 'Handla efter kategori' });
+  const button = within(nav).getByRole('button', { name: 'Kategorier' });
+  expect(button).toHaveAttribute('aria-expanded', 'true');
+  const home = await within(nav).findByRole('link', { name: 'Hem & inredning' });
+  expect(home).toHaveAttribute('href', '/produkter?kategori=inredning');
+  expect(home.querySelector('img')?.getAttribute('alt')).toBe('');
+  await user.click(button);
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(within(nav).queryByRole('link', { name: 'Hem & inredning' })).not.toBeInTheDocument();
+  expect(screen.getByRole('searchbox', { name: 'Sök' })).toBeVisible();
 });

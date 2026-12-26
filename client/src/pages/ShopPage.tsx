@@ -1,10 +1,13 @@
 import { ResponsiveImage } from '../components/ResponsiveImage';
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useId, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { ProductCard } from '../components/ProductCard';
 import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { PageHeader } from '../components/PageHeader';
+import { ShopCategories } from '../components/ShopCategories';
+import { Icon } from '../components/Icon';
+import './shop-page.css';
 import type { Product } from '../types';
 import { isQuoteOnlyProduct } from '../lib/productAvailability';
 import { productPrice } from '../lib/productPrice';
@@ -45,6 +48,9 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   const search = params.get('sok') ?? '';
   const [material, setMaterial] = useState('alla');
   const [sort, setSort] = useState<SortId>('popular');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
+  const filterToggle = useRef<HTMLButtonElement>(null);
 
   const config = useAsync(() => fetchConfig(), []);
   const { data, loading, error } = useAsync(() => fetchProducts({ category }), [category]);
@@ -93,8 +99,10 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   const active = categories.find((entry) => entry.id === category);
   const categoryChoices = [{ id: 'alla', name: 'Alla produkter' }, ...categories.filter((entry) => entry.id !== 'alla')];
 
+  const activeFilters = Number(material !== 'alla') + Number(sort !== 'popular') + Number(bargains && category !== 'alla');
+  const activeMaterial = materials.find(entry => entry.id === material)?.name;
   return (
-    <>
+    <div className="shop-page">
       {christmas ? <section className="collection-banner" aria-label="Julkollektionen">
         <a href="#collection-products" aria-label="Upptäck julkollektionen – visa produkterna"><ResponsiveImage src={christmasImage} alt="En jul med personlig prägel – gröna och vinröda julkulor, benvita granar, stjärna och ett personligt namnornament" width="1357" height="762" /></a>
         <div className="collection-banner-mobile"><h1>En jul med personlig prägel</h1><p>3D-printat julpynt och personliga presenter.</p><a className="btn" href="#collection-products">Upptäck julkollektionen</a></div>
@@ -113,79 +121,101 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
         text={
           bargains ? 'Utvalda produkter till lägre pris. Hitta en favorit bland våra aktuella fynd.' : active
             ? active.description
-            : 'Allt vi designar och printar i egen verkstad, redo att skickas.'
+            : 'Upptäck våra produkter, designade och 3D-printade i vår egen verkstad.'
         }
         crumbs={active ? [{ to: '/produkter', label: 'Produkter' }] : undefined}
       />}
       <section className={`section${christmas || halloween ? ' christmas-products' : ''}`} id="collection-products">
         <div className="container">
           {christmas && <p>{christmasIntro}</p>}
-          {!bargains && <nav className="shop-category-nav" aria-labelledby="shop-category-heading">
-            <h2 className="shop-category-nav-title" id="shop-category-heading">Handla efter kategori</h2>
-            <ul className="shop-category-list">
-              {categoryChoices.map((entry) => (
-                <li key={entry.id}>
-                  <Link
-                    className="shop-category-link"
-                    to={categoryLink(entry.id)}
-                    aria-current={entry.id === category ? 'page' : undefined}
-                  >
-                    {entry.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>}
-          <div className="toolbar">
-            {bargains && <select
-              className="select"
-              aria-label="Kategori"
-              value={category}
-              onChange={(event) => setParams(categoryParams(event.target.value), { replace: true })}
-            >
-              <option value="alla">Alla kategorier</option>
-              {categories.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>}
-            <select
-              className="select"
-              aria-label="Material"
-              value={material}
-              onChange={(event) => setMaterial(event.target.value)}
-            >
-              <option value="alla">Alla material</option>
-              {materials.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
-            <div className="toolbar-right">
-              <input
-                className="input"
-                type="search"
-                aria-label="Sök"
-                placeholder="Sök produkt…"
-                value={search}
-                style={{ width: 210 }}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <select
-                className="select"
-                aria-label="Sortering"
-                value={sort}
-                onChange={(event) => setSort(event.target.value as SortId)}
+          {!bargains && <ShopCategories
+            category={category}
+            choices={categoryChoices}
+            categoryLink={categoryLink}
+            overview={!search}
+          />}
+
+          <div className="shop-filter-box">
+            <div className="shop-filter-row">
+              <div className="shop-search">
+                <Icon name="search" size={18} />
+                <input
+                  className="input"
+                  type="search"
+                  aria-label="Sök"
+                  placeholder="Sök produkt…"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="shop-filter-toggle"
+                ref={filterToggle}
+                aria-expanded={filtersOpen}
+                aria-controls={filtersId}
+                onClick={() => setFiltersOpen(open => !open)}
               >
-                {sortLabels.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    Sortera: {entry.label}
-                  </option>
-                ))}
-              </select>
+                <span>Filtrera & sortera</span>
+                {activeFilters > 0 && <span className="shop-filter-number" aria-label={` ${activeFilters} valda filter`}>{activeFilters}</span>}
+                <Icon name="chevronDown" size={16} />
+              </button>
             </div>
+
+            <div id={filtersId} className="shop-filter-panel" hidden={!filtersOpen}>
+              {bargains && <label>
+                <span>Kategori</span>
+                <select
+                  className="select"
+                  aria-label="Kategori"
+                  value={category}
+                  onChange={(event) => setParams(categoryParams(event.target.value), { replace: true })}
+                >
+                  <option value="alla">Alla kategorier</option>
+                  {categories.map((entry) => (
+                    <option key={entry.id} value={entry.id}>{entry.name}</option>
+                  ))}
+                </select>
+              </label>}
+              <label>
+                <span>Material</span>
+                <select
+                  className="select"
+                  aria-label="Material"
+                  value={material}
+                  onChange={(event) => setMaterial(event.target.value)}
+                >
+                  <option value="alla">Alla material</option>
+                  {materials.map((entry) => (
+                    <option key={entry.id} value={entry.id}>{entry.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Sortering</span>
+                <select
+                  className="select"
+                  aria-label="Sortering"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as SortId)}
+                >
+                  {sortLabels.map((entry) => (
+                    <option key={entry.id} value={entry.id}>Sortera: {entry.label}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="shop-filter-actions">
+                <button className="btn btn-ghost" type="button" onClick={() => {
+                  setMaterial('alla'); setSort('popular');
+                  if (bargains) setParams(categoryParams('alla'), { replace: true });
+                }}>Rensa filter</button>
+                <button className="btn" type="button" onClick={() => { setFiltersOpen(false); filterToggle.current?.focus(); }}>Visa produkter</button>
+              </div>
+            </div>
+            {(activeMaterial || sort !== 'popular' || (bargains && active)) &&
+              <p className="shop-active-filters dim">
+                {[bargains && active?.name, activeMaterial, sort !== 'popular' && sortLabels.find(entry => entry.id === sort)?.label].filter(Boolean).join(' · ')}
+              </p>}
           </div>
 
           {error && <p className="notice notice-error">{error}</p>}
@@ -205,7 +235,7 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
             </div>
           ) : (
             <>
-              <p className="dim" style={{ fontSize: '0.88rem' }}>
+              <p className="shop-result-count dim" aria-live="polite">
                 Visar {visible.length} produkter
               </p>
               <div className="product-grid">
@@ -217,6 +247,6 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
           )}
         </div>
       </section>
-    </>
+    </div>
   );
 }

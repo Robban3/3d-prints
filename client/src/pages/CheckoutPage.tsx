@@ -30,6 +30,8 @@ export function CheckoutPage() {
     freeThreshold: 699,
   };
   const shipping = subtotal >= shippingConfig.freeThreshold ? 0 : shippingConfig.fee;
+  const hasNewYear = items.some(item => item.slug.startsWith('nyar-'));
+  const hasPersonalized = items.some(item => requiresPersonalName(item.slug) || item.personalization);
 
   const [customer, setCustomer] = useState<CustomerDetails>(emptyCustomer);
   const [session, setSession] = useState<PaymentSession | null>(null);
@@ -199,7 +201,7 @@ export function CheckoutPage() {
 
             <aside className="panel sticky-panel">
               <h2>Din order</h2>
-              {(summary?.lines ?? items).some(item => item.madeToOrder) && <p className="notice">Innehåller beställningsvaror. Leveranstid och slutliga specifikationer bekräftas innan produktionen startar.</p>}
+              {(hasPersonalized || (summary?.lines ?? items).some(item => item.madeToOrder)) && <p className="notice">Innehåller varor som tillverkas eller anpassas efter beställning. Leveranstid och slutliga specifikationer bekräftas innan produktionen startar.</p>}
               {(summary?.lines ?? items).map((item, index) => (
                 <div className="summary-row" key={index}>
                   <span>
@@ -219,10 +221,18 @@ export function CheckoutPage() {
                 <span>{(summary?.shipping ?? shipping) === 0 ? 'Fri' : formatPrice(summary?.shipping ?? shipping)}</span>
               </div>
               <div className="summary-row total">
-                <span>Att betala</span>
+                <span>{session?.sandbox ? 'Testsumma' : session?.test ? 'Ordersumma' : 'Att betala'}</span>
                 <span>{formatPrice(summary?.total ?? subtotal + shipping)}</span>
               </div>
 
+              <p className="dim">
+                {(hasPersonalized || (summary?.lines ?? items).some(item => item.madeToOrder))
+                  ? 'Leveranstiden för din order bekräftas före produktion.'
+                  : 'Lagervaror skickas normalt inom 1–3 arbetsdagar.'}
+                {' '}Spårbar PostNord-frakt: normalt 1–4 vardagar efter avsändning inom Sverige, beroende på tjänst och postnummer. Helger och avvikelser kan påverka.
+              </p>
+              {hasNewYear && <p className="notice">Leverans före nyår är inte garanterad. Kontakta <a href="mailto:support@formlabb.se">support@formlabb.se</a> om du behöver besked före beställningen.</p>}
+              {session?.sandbox ? <p className="notice">Detta är en testbetalning, inte en riktig debitering.</p> : session?.test && <p className="notice">Ingen betalning tas ut i kassan. Vi kontaktar dig om betalning när ordern har bekräftats.</p>}
               <p className="dim">Som konsument har du normalt 14 dagars ångerrätt från det att du tog emot varan. Se <Link to="/angra-kop" target="_blank" rel="noopener">Ångra köp och villkor för ångerrätt</Link>.</p>
 
               {submitError && (

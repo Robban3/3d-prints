@@ -5,7 +5,7 @@ import { StatsRow } from '../components/StatsRow';
 const faq = [
   {
     q: 'Hur lång tid tar en beställning?',
-    a: 'Lagerförda produkter packas och skickas inom 1–3 arbetsdagar. Egna printjobb tar 2–7 arbetsdagar beroende på storlek och kö – du ser en uppskattning direkt i prisrutan när du beställer.',
+    a: 'Lagerförda produkter packas och skickas normalt inom 1–3 arbetsdagar. För beställningsvaror och egna printjobb bekräftas leveranstiden före produktion; den beror på bland annat storlek, efterarbete och kö. Spårbar PostNord-frakt tar normalt 1–4 vardagar inom Sverige efter avsändning, beroende på frakttjänst och postnummer. Helger och avvikelser kan påverka.',
   },
   {
     q: 'Vilka filformat kan jag skicka in?',

@@ -52,6 +52,8 @@ export interface KlarnaSession {
   paymentMethodCategories: Array<{ identifier: string; name: string }>;
   /** True när inga nycklar är konfigurerade och svaret är påhittat. */
   mock: boolean;
+  /** En konfigurerad men icke-skarp betalningsmiljö. */
+  sandbox?: boolean;
 }
 
 export interface KlarnaPlacedOrder {
@@ -59,6 +61,8 @@ export interface KlarnaPlacedOrder {
   fraudStatus: string;
   redirectUrl?: string;
   mock: boolean;
+  /** En konfigurerad men icke-skarp betalningsmiljö. */
+  sandbox?: boolean;
 }
 
 export class KlarnaError extends Error {
@@ -108,6 +112,17 @@ export function klarnaConfig(): KlarnaConfig | undefined {
 
 export function isConfigured(): boolean {
   return klarnaConfig() !== undefined;
+}
+
+/** Endast den riktiga produktionsmiljön får marknadsföras som skarp betalning. */
+function isProduction(config: KlarnaConfig): boolean {
+  return process.env.KLARNA_ENV === 'production' && config.apiBase.replace(/\/+$/, '') === PRODUCTION;
+}
+
+export function publicPaymentConfig() {
+  const config = klarnaConfig();
+  const live = Boolean(config && isProduction(config));
+  return { provider: 'klarna' as const, live, sandbox: Boolean(config && !live) };
 }
 
 /** Kronor till ören – Klarna räknar allt i minsta valutaenhet. */
@@ -264,6 +279,7 @@ export async function createSession(payload: KlarnaOrderPayload): Promise<Klarna
     clientToken: result.client_token,
     paymentMethodCategories: result.payment_method_categories ?? [],
     mock: false,
+    ...(!isProduction(config) ? { sandbox: true } : {}),
   };
 }
 
@@ -294,5 +310,6 @@ export async function placeOrder(
     fraudStatus: result.fraud_status,
     redirectUrl: result.redirect_url,
     mock: false,
+    ...(!isProduction(config) ? { sandbox: true } : {}),
   };
 }

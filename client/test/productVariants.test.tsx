@@ -7,7 +7,7 @@ import { CartProvider, useCart } from '../src/lib/cart';
 import { fetchProduct } from '../src/lib/api';
 import type { Product } from '../src/types';
 
-vi.mock('../src/lib/api', () => ({ fetchProduct: vi.fn() }));
+vi.mock('../src/lib/api', () => ({ fetchProduct: vi.fn(), fetchConfig: vi.fn().mockResolvedValue({ shipping: { fee: 59, freeThreshold: 699 } }) }));
 const image = (id: string) => ({ id, url: `/${id}.webp`, fileName: `${id}-visualisering.webp` });
 const product: Product = { id: 'dragon', slug: 'flexi-drake', name: 'Flexi drake', tagline: 'Drake', description: 'En drake.', category: 'prylar', price: 249, material: 'pla', finish: 'Silk', printTimeHours: 2, dimensions: { width: 100, depth: 100, height: 100 }, weightGrams: 100, colors: ['Silk koppar', 'Silk lila'], sizes: [{ id: 'mini', name: 'Mini', priceDelta: 0 }, { id: 'stor', name: 'Stor', priceDelta: 100 }], highlights: [], stock: 20, rating: 0, reviewCount: 0, featured: false, art: { shape: 'dragon', tone: 'benvit' }, image: image('copper'), variantImages: [{ color: 'Silk lila', size: 'mini', image: image('purple-mini') }, { color: 'Silk lila', size: 'stor', image: image('purple-large') }] };
 function CartProof() { return <output data-testid="cart-proof">{JSON.stringify(useCart().items)}</output>; }
@@ -120,12 +120,12 @@ it('visar Bergstemplet som kommande beställningsvara till 6 999 kr utan köpmö
   expect(screen.queryByText(/skickas inom 1–3 arbetsdagar/i)).not.toBeInTheDocument();
 });
 
-it('behåller köpknappar men tar bort generella leveranslöftet från andra produkter', async () => {
+it('skiljer lagerförda varors avsändning från transporttid', async () => {
   vi.mocked(fetchProduct).mockResolvedValue({ product, related: [] });
   render(<MemoryRouter initialEntries={['/produkter/flexi-drake']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
   expect(await screen.findByRole('button', { name: 'Köp nu' })).toBeEnabled();
-  expect(screen.getByText(/Leveranstiden varierar mellan produkter och meddelas vid beställning/)).toBeVisible();
-  expect(screen.queryByText(/skickas inom 1–3 arbetsdagar/i)).not.toBeInTheDocument();
+  expect(screen.getByText(/Lagerförd vara: skickas normalt inom 1–3 arbetsdagar/)).toBeVisible();
+  expect(await screen.findByText(/Normalt 1–4 vardagar efter avsändning/)).toBeVisible();
 });
 
 it('behåller mått och printtid men ersätter köpflödet med offert för specialbeställningar', async () => {
@@ -145,7 +145,7 @@ it('behåller mått och printtid men ersätter köpflödet med offert för speci
   expect(screen.queryByText(/^0\s*kr$/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
   const link = screen.getByRole('link', { name: 'Begär offert' });
-  expect(link).toHaveAttribute('href', '/egen-print?offert=1');
+  expect(link).toHaveAttribute('href', '/egen-print?offert=1&produkt=hjalmlampa');
   await user.click(link);
   expect(screen.getByRole('heading', { name: 'Offertförfrågan' })).toBeVisible();
 });
@@ -160,5 +160,35 @@ it('visar fast pris men har inget köpflöde för specialbeställd Skull', async
   expect(screen.getByText('LED ingår.')).toBeVisible();
   expect(screen.queryByText('Pris på förfrågan')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Begär offert' })).toHaveAttribute('href', '/egen-print?offert=1');
+  expect(screen.getByRole('link', { name: 'Begär offert' })).toHaveAttribute('href', '/egen-print?offert=1&produkt=skull');
+});
+
+it('visar priset i produktens huvud, bevarar variantpris och länkar till rätt variant för offert', async () => {
+  window.localStorage.clear();
+  vi.mocked(fetchProduct).mockResolvedValue({ product, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/flexi-drake']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes><CartProof /></CartProvider></MemoryRouter>);
+  const heading = (await screen.findByRole('heading', { name: 'Flexi drake' })).closest('.product-heading')!;
+  expect(heading.querySelector('.product-top-price')).toHaveTextContent(/249\s*kr/);
+  const sticky = screen.getByRole('button', { name: 'Välj alternativ och köp' });
+  await user.click(sticky);
+  expect(screen.getByRole('button', { name: 'Silk koppar' })).toHaveFocus();
+  expect(JSON.parse(screen.getByTestId('cart-proof').textContent!)).toHaveLength(0);
+  await user.click(screen.getByRole('button', { name: 'Stor' }));
+  expect(heading.querySelector('.product-top-price')).toHaveTextContent(/349\s*kr/);
+  expect(screen.getByRole('link', { name: 'Beställ en egen variant' })).toHaveAttribute('href', '/egen-print?offert=1&produkt=flexi-drake&storlek=stor');
+  await user.click(screen.getByRole('button', { name: 'Öka antal' }));
+  expect(screen.getByLabelText('Fast köpmeny')).toHaveTextContent(/698\s*kr/);
+});
+
+it('visar preliminär maskintid före köp utan att utlova leverans innan nyår', async () => {
+  const newYear = { ...product, slug: 'nyar-midnight-flaskstall', name: 'Midnight', category: 'nyar', stock: 0, price: 285, printTimeHours: 9.5, sizes: undefined, colors: ['Svart'] };
+  vi.mocked(fetchProduct).mockResolvedValue({ product: newYear, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/nyar-midnight-flaskstall']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText(/Beräknad maskintid: ca 9,5 h per exemplar/)).toBeVisible();
+  expect(screen.getByText(/Leverans före nyår kan inte garanteras/)).toBeVisible();
+  expect(screen.queryByText(/skickas normalt inom 1–3 arbetsdagar/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Öka antal' }));
+  expect(screen.getByText(/Beräknad maskintid: ca 19 h för valt antal/)).toBeVisible();
 });

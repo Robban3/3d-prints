@@ -23,12 +23,12 @@ const steps: Array<{ icon: IconName; title: string; text: string }> = [
   {
     icon: 'gear',
     title: 'Vi printar och efterbearbetar',
-    text: 'Jobbet läggs i kön och startar oftast samma dag. Stödmaterial tas bort för hand, och har du valt efterbearbetning slipas och poleras de synliga ytorna.',
+    text: 'Vi bekräftar leveranstiden innan jobbet läggs i produktionskön. Stödmaterial tas bort för hand, och har du valt efterbearbetning slipas och poleras de synliga ytorna.',
   },
   {
     icon: 'truck',
     title: 'Leverans hem till dig',
-    text: 'Spårbart med PostNord, i returkartong så att en eventuell retur inte kräver nytt emballage. Du följer ordern hela vägen med ditt ordernummer.',
+    text: 'När produkten är färdig skickar vi spårbart med PostNord. Transporttiden är normalt 1–4 vardagar inom Sverige efter avsändning och beror på frakttjänst och postnummer. Helger och avvikelser kan påverka. Vi packar i returkartong så att en eventuell retur inte kräver nytt emballage. Du följer ordern hela vägen med ditt ordernummer.',
   },
 ];
 

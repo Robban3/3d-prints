@@ -21,9 +21,9 @@ const shopShortcuts: Array<{ id: string; label: string; icon: IconName }> = [
 
 const steps: Array<{ title: string; text: string }> = [
   { title: 'Ladda upp din 3D-fil', text: 'Vi kontrollerar och analyserar modellen' },
-  { title: 'Få offert & välj material', text: 'Du får pris och leveranstid direkt' },
+  { title: 'Få offert & välj material', text: 'Du får prisförslag och besked om leveranstid' },
   { title: 'Vi printar din produkt', text: 'Kvalitetskontroll och efterbearbetning' },
-  { title: 'Leverans till dig', text: 'Spårbar leverans inom 2–7 arbetsdagar' },
+  { title: 'Leverans till dig', text: 'Spårbar frakt efter färdig produktion' },
 ];
 
 export function HomePage() {

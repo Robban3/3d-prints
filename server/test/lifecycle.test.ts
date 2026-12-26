@@ -101,7 +101,20 @@ describe('brev', () => {
       ...order,
       payment: { provider: 'klarna', status: 'avvaktar', test: true },
     });
-    assert.match(mail.text, /ingen betalning har genomförts/);
+    assert.match(mail.text, /ingen betalning har genomförts i kassan/);
+    assert.match(mail.text, /Vi kontaktar dig/);
+    assert.match(mail.html!, /Vi kontaktar dig/);
+    assert.doesNotMatch(mail.text, /testläge|nycklar|Klarna/);
+    assert.doesNotMatch(mail.html!, /testläge|nycklar|Klarna/);
+  });
+
+  it('märker verkliga sandboxbetalningar som test', () => {
+    const mail = orderConfirmation({
+      ...order,
+      payment: { provider: 'klarna', status: 'avvaktar', test: true, sandbox: true },
+    });
+    assert.match(mail.text, /testbetalning/);
+    assert.match(mail.html!, /ingen riktig betalning/);
   });
 
   it('skriver ut Klarnas referens för en riktig betalning', () => {

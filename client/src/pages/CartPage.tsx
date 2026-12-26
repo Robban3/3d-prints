@@ -18,6 +18,9 @@ export function CartPage() {
   const requiresName = (item: typeof items[number]) => requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
   const missingNames = items.some(requiresName);
   const missingForFreeShipping = shippingConfig.freeThreshold - subtotal;
+  const needsProduction = (item: typeof items[number]) => Boolean(item.madeToOrder || requiresPersonalName(item.slug) || item.personalization);
+  const hasMadeToOrder = items.some(needsProduction);
+  const hasNewYear = items.some(item => item.slug.startsWith('nyar-'));
 
   if (items.length === 0) {
     return (
@@ -46,7 +49,7 @@ export function CartPage() {
     <>
       <PageHeader
         title="Varukorg"
-        text={`${items.length} ${items.length === 1 ? 'produkt' : 'produkter'} redo att printas åt dig.`}
+        text={`${items.length} ${items.length === 1 ? 'produkt' : 'produkter'} i din varukorg.`}
         crumbs={[{ to: '/produkter', label: 'Produkter' }]}
       />
       <section className="section">
@@ -77,7 +80,7 @@ export function CartPage() {
                       {item.sizeName ? ` · ${item.sizeName}` : ''} · {formatPrice(item.unitPrice)}
                       /st
                     </p>
-                    {item.madeToOrder && <p className="dim">Beställningsvara – leveranstid bekräftas före produktion.</p>}
+                    <p className="dim">{needsProduction(item) ? 'Tillverkas eller anpassas efter beställning – leveranstid bekräftas före produktion.' : 'Lagervara – skickas normalt inom 1–3 arbetsdagar.'}</p>
                     {item.personalization && <p className="cart-personalization">{item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></p>}
                     {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på {item.slug === 'julkula-med-namn' ? 'julkulan' : item.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
                     <div className="row">
@@ -130,6 +133,11 @@ export function CartPage() {
                 <span>Totalt</span>
                 <span>{formatPrice(subtotal + shipping)}</span>
               </div>
+              <p className="dim" style={{ marginTop: 14 }}>
+                Spårbar PostNord-frakt: normalt 1–4 vardagar inom Sverige efter avsändning, beroende på tjänst och postnummer. Helger och avvikelser kan påverka.
+                {hasMadeToOrder && ' Har du beställningsvaror i varukorgen bekräftar vi leveranstiden för din order före produktion.'}
+              </p>
+              {hasNewYear && <p className="notice">Behöver du dina varor före nyår? Kontakta <a href="mailto:support@formlabb.se">support@formlabb.se</a> för besked innan du beställer. Leverans före nyår är inte garanterad.</p>}
               {missingForFreeShipping > 0 && (
                 <p className="notice" style={{ marginTop: 14 }}>
                   Handla för {formatPrice(missingForFreeShipping)} till så bjuder vi på frakten.
@@ -139,7 +147,7 @@ export function CartPage() {
                 Till kassan
               </Link>}
               <p className="dim" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>
-                Alla priser inkl. moms · 30 dagars öppet köp
+                Alla priser inkl. moms · 30 dagars öppet köp för lagervaror
               </p>
             </aside>
           </div>

@@ -1,13 +1,18 @@
 import { expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { CustomOrderPage } from '../src/pages/CustomOrderPage';
-import { sendQuoteInquiry } from '../src/lib/api';
+import { ProductCard } from '../src/components/ProductCard';
+import { CartProvider } from '../src/lib/cart';
+import type { Product } from '../src/types';
+import { productInquiryPathFor } from '../src/lib/productAvailability';
+import { fetchProduct, sendQuoteInquiry } from '../src/lib/api';
 
 vi.mock('../src/lib/api', async importOriginal => ({
   ...await importOriginal<typeof import('../src/lib/api')>(),
   fetchConfig: vi.fn().mockResolvedValue(null),
+  fetchProduct: vi.fn().mockRejectedValue(new Error('Produkten finns inte')),
   sendQuoteInquiry: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
@@ -127,4 +132,110 @@ it('visar stjärna och Obligatoriskt under exakt de sex obligatoriska offertfäl
     expect(field).not.toBeRequired();
     expect(field).not.toHaveAccessibleDescription('Obligatoriskt');
   }
+});
+
+const quoteProduct: Product = {
+  id: 'p-100', slug: 'dodeskallen', name: 'Dödskallen – hörlursställ',
+  tagline: 'Med LED', description: 'Specialbeställning.',
+  category: 'specialbestallningar', price: 1900, material: 'pla',
+  finish: 'Matt', printTimeHours: 0,
+  dimensions: { width: 130, depth: 110, height: 182.5 },
+  weightGrams: 0, colors: [], highlights: [], stock: 0, rating: 0,
+  reviewCount: 0, featured: false, art: { shape: 'planter', tone: 'benvit' },
+  specificationsPending: true,
+};
+
+it('följer produktkortets offertlänk och skickar produktnamnet samt kända mått', async () => {
+  vi.mocked(sendQuoteInquiry).mockClear();
+  vi.mocked(fetchProduct).mockResolvedValueOnce({ product: quoteProduct, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter']}>
+    <CartProvider><Routes>
+      <Route path="/produkter" element={<ProductCard product={quoteProduct} />} />
+      <Route path="/egen-print" element={<CustomOrderPage />} />
+    </Routes></CartProvider>
+  </MemoryRouter>);
+  await user.click(screen.getByRole('link', { name: 'Begär offert för Dödskallen – hörlursställ' }));
+  expect(await screen.findByText(quoteProduct.name, { exact: true })).toBeVisible();
+  expect(fetchProduct).toHaveBeenLastCalledWith('dodeskallen');
+  expect(screen.getByLabelText('Vad vill du ha hjälp med? *')).toHaveValue('Produkt: ' + quoteProduct.name + '\n');
+  expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(182.5);
+  expect(screen.getByLabelText('Bredd (mm) *')).toHaveValue(130);
+  expect(screen.getByLabelText('Djup (mm) *')).toHaveValue(110);
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Andersson');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
+  const data = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
+  expect(String(data.get('description'))).toContain(quoteProduct.name);
+  expect(data.get('height')).toBe('182.5');
+  expect(data.get('width')).toBe('130');
+  expect(data.get('depth')).toBe('110');
+});
+
+it('lämnar okända och uppskattade mått tomma', async () => {
+  vi.mocked(fetchProduct).mockResolvedValueOnce({
+    product: { ...quoteProduct, dimensions: { width: 0, depth: 0, height: 150 } }, related: [],
+  });
+  const partial = render(<MemoryRouter initialEntries={[productInquiryPathFor(quoteProduct)]}><CustomOrderPage /></MemoryRouter>);
+  expect(await screen.findByText(quoteProduct.name, { exact: true })).toBeVisible();
+  expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(150);
+  expect(screen.getByLabelText('Bredd (mm) *')).toHaveValue(null);
+  expect(screen.getByLabelText('Djup (mm) *')).toHaveValue(null);
+  partial.unmount();
+
+  vi.mocked(fetchProduct).mockResolvedValueOnce({
+    product: { ...quoteProduct, dimensionsEstimated: true }, related: [],
+  });
+  render(<MemoryRouter initialEntries={[productInquiryPathFor(quoteProduct)]}><CustomOrderPage /></MemoryRouter>);
+  expect(await screen.findByText(quoteProduct.name, { exact: true })).toBeVisible();
+  for (const label of ['Höjd (mm) *', 'Bredd (mm) *', 'Djup (mm) *']) {
+    expect(screen.getByLabelText(label)).toHaveValue(null);
+    expect(screen.getByLabelText(label)).toBeRequired();
+  }
+});
+
+it('använder verifierade mått för vald storlek i offertlänken', async () => {
+  const product = { ...quoteProduct, sizes: [{ id: 'stor', name: 'Stor', priceDelta: 0, dimensions: { width: 200, depth: 190, height: 280 } }] };
+  vi.mocked(fetchProduct).mockResolvedValueOnce({ product, related: [] });
+  render(<MemoryRouter initialEntries={[productInquiryPathFor(product, 'stor')]}><CustomOrderPage /></MemoryRouter>);
+  expect(await screen.findByText(quoteProduct.name, { exact: true })).toBeVisible();
+  expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(280);
+  expect(screen.getByLabelText('Bredd (mm) *')).toHaveValue(200);
+  expect(screen.getByLabelText('Djup (mm) *')).toHaveValue(190);
+});
+
+it('bevarar ändringar medan produktuppgifterna laddas och behåller produktnamnet vid inskick', async () => {
+  vi.mocked(sendQuoteInquiry).mockClear();
+  let resolve!: (value: { product: Product; related: Product[] }) => void;
+  vi.mocked(fetchProduct).mockImplementationOnce(() => new Promise(value => { resolve = value; }));
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={[productInquiryPathFor(quoteProduct)]}><CustomOrderPage /></MemoryRouter>);
+  expect(screen.getByRole('button', { name: 'Skicka förfrågan' })).toBeDisabled();
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med? *'), 'Jag vill ha en mindre variant.');
+  await user.type(screen.getByLabelText('Höjd (mm) *'), '90');
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '70');
+  await user.clear(screen.getByLabelText('Bredd (mm) *'));
+  await act(async () => { resolve({ product: quoteProduct, related: [] }); });
+  expect(screen.getByLabelText('Vad vill du ha hjälp med? *')).toHaveValue('Jag vill ha en mindre variant.');
+  expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(90);
+  expect(screen.getByLabelText('Bredd (mm) *')).toHaveValue(null);
+  expect(screen.getByLabelText('Djup (mm) *')).toHaveValue(110);
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '70');
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Andersson');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
+  const data = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
+  expect(data.get('description')).toBe('Produkt: ' + quoteProduct.name + '\nJag vill ha en mindre variant.');
+  expect(data.get('height')).toBe('90');
+});
+
+it('faller tillbaka till fri offert om produkten inte kan hämtas och litar inte på namn i URL:en', async () => {
+  vi.mocked(fetchProduct).mockRejectedValueOnce(new Error('Saknas'));
+  render(<MemoryRouter initialEntries={['/egen-print?offert=1&produkt=okand&namn=Påhittad']}><CustomOrderPage /></MemoryRouter>);
+  expect(await screen.findByText(/Produktuppgifterna kunde inte hämtas/)).toBeVisible();
+  expect(screen.getByLabelText('Vad vill du ha hjälp med? *')).toHaveValue('');
+  expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(null);
+  expect(screen.getByRole('button', { name: 'Skicka förfrågan' })).toBeEnabled();
 });

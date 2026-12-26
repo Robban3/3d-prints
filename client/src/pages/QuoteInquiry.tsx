@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { TextAreaField, TextField } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
-import { ApiError, sendQuoteInquiry } from '../lib/api';
+import { ApiError, fetchProduct, sendQuoteInquiry } from '../lib/api';
+import type { Product } from '../types';
 
 const fileTypes = '.stl,.obj,.3mf,.step,.stp,.f3d';
 const photoTypes = '.png,.jpg,.jpeg,image/png,image/jpeg';
@@ -18,12 +19,89 @@ const photoViews = [
   ['photoRight', 'Höger'],
 ] as const;
 
+type DraftField = 'description' | typeof dimensionFields[number][0];
+type Draft = Record<DraftField, string>;
+
+function productDraft(product: Product, sizeId: string): Draft {
+  const size = sizeId ? product.sizes?.find(option => option.id === sizeId) : product.sizes?.[0];
+  const dimensions = sizeId && !size ? undefined : size?.dimensions ?? product.dimensions;
+  const draft: Draft = { description: 'Produkt: ' + product.name + '\n', height: '', width: '', depth: '' };
+  // Mått på en designvisualisering är inte verifierade. Positiva enskilda
+  // mått kan däremot vara kända även om andra specifikationer saknas.
+  if (!product.dimensionsEstimated && dimensions) {
+    for (const [field] of dimensionFields) {
+      const value = dimensions[field];
+      if (Number.isFinite(value) && value >= 0.1 && value <= 100000) draft[field] = String(value);
+    }
+  }
+  return draft;
+}
+
 export function QuoteInquiry() {
+  const [params] = useSearchParams();
+  const slug = params.get('produkt') ?? '';
+  const sizeId = params.get('storlek') ?? '';
+  // Byte till en ny vald produkt startar en ny förfrågan, medan ett sent
+  // svar för samma produkt aldrig skriver över kundens ändringar.
+  return <QuoteForm key={JSON.stringify([slug, sizeId])} slug={slug} sizeId={sizeId} />;
+}
+
+function QuoteForm({ slug, sizeId }: { slug: string; sizeId: string }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [fields, setFields] = useState<Record<string, string>>({});
   const confirmation = useRef<HTMLHeadingElement>(null);
+  const [productName, setProductName] = useState('');
+  const [productLoading, setProductLoading] = useState(Boolean(slug));
+  const [productUnavailable, setProductUnavailable] = useState(false);
+  const [draft, setDraft] = useState<Draft>({ description: '', height: '', width: '', depth: '' });
+  const touched = useRef<Set<DraftField>>(new Set());
+
+  function updateDraft(name: DraftField, value: string) {
+    touched.current.add(name);
+    setDraft(current => ({ ...current, [name]: value }));
+  }
+
+  useEffect(() => {
+    if (!slug) return;
+    if (!/^[a-z0-9-]{1,200}$/.test(slug)) {
+      setProductUnavailable(true);
+      setProductLoading(false);
+      return;
+    }
+    let active = true;
+    function failed() {
+      if (!active) return;
+      active = false;
+      setProductUnavailable(true);
+      setProductLoading(false);
+    }
+    const timeout = window.setTimeout(failed, 8000);
+    void fetchProduct(slug).then(({ product }) => {
+      if (!active) return;
+      if (product.slug !== slug || product.published === false || !product.name.trim()) {
+        failed();
+        return;
+      }
+      window.clearTimeout(timeout);
+      setProductName(product.name);
+      const values = productDraft(product, sizeId);
+      setDraft(current => {
+        const next = { ...current };
+        for (const field of Object.keys(values) as DraftField[]) {
+          if (!touched.current.has(field)) next[field] = values[field];
+        }
+        return next;
+      });
+      setProductLoading(false);
+      active = false;
+    }).catch(() => {
+      window.clearTimeout(timeout);
+      failed();
+    });
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [slug, sizeId]);
 
   useEffect(() => {
     if (sent) confirmation.current?.focus();
@@ -31,12 +109,25 @@ export function QuoteInquiry() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || productLoading) return;
 
     const form = event.currentTarget;
     const data = new FormData(form);
     setError('');
     setFields({});
+    if (productName) {
+      const prefix = 'Produkt: ' + productName;
+      const description = String(data.get('description') ?? '');
+      // Behåll kopplingen även om kunden skriver en helt ny beskrivning.
+      if (description.split('\n')[0] !== prefix) {
+        const withProduct = prefix + '\n' + description;
+        if (withProduct.length > 2000) {
+          setFields({ description: 'Förkorta beskrivningen något så att produktnamnet får plats.' });
+          return;
+        }
+        data.set('description', withProduct);
+      }
+    }
     const fileErrors: Record<string, string> = {};
     for (const [field, limit] of [['model', 8], ...photoViews.map(([name]) => [name, 4] as const)] as const) {
       const input = form.elements.namedItem(field);
@@ -82,12 +173,17 @@ export function QuoteInquiry() {
               </>
             ) : (
               <form className="stack" style={{ gap: 18 }} onSubmit={submit}>
+                {productLoading && <p className="dim" role="status">Hämtar produktuppgifter…</p>}
+                {productName && <p className="notice" role="status">Offert för <strong>{productName}</strong>. Kända mått fylls i automatiskt.</p>}
+                {productUnavailable && <p className="notice" role="status">Produktuppgifterna kunde inte hämtas. Beskriv produkten och ange önskade mått nedan.</p>}
                 <TextField name="name" label="Namn" autoComplete="name" required showRequiredIndicator maxLength={120} error={fields.name} />
                 <TextField name="email" label="E-post" type="email" autoComplete="email" required showRequiredIndicator maxLength={254} error={fields.email} />
                 <TextAreaField
                   name="description"
                   label="Vad vill du ha hjälp med?"
                   placeholder="Beskriv delen, antal och hur den ska användas."
+                  value={draft.description}
+                  onChange={event => updateDraft('description', event.target.value)}
                   required
                   showRequiredIndicator
                   minLength={10}
@@ -97,11 +193,12 @@ export function QuoteInquiry() {
                 />
                 <fieldset className="stack" style={{ minWidth: 0, border: 0, margin: 0, padding: 0, gap: 12 }}>
                   <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Önskade mått</legend>
-                  <p className="dim">Ange ungefärliga yttermått i millimeter (mm). 15 cm = 150 mm.</p>
+                  <p className="dim">Ange ungefärliga yttermått i millimeter (mm). 15 cm = 150 mm. {productName && "Ändra förifyllda mått om du önskar en annan storlek."}</p>
                   <div className="grid-3">
                     {dimensionFields.map(([name, label]) => (
                       <TextField key={name} name={name} label={label} type="number" inputMode="decimal"
-                        min={0.1} max={100000} step="any" required showRequiredIndicator error={fields[name]} />
+                        min={0.1} max={100000} step="any" required showRequiredIndicator error={fields[name]}
+                        value={draft[name]} onChange={event => updateDraft(name, event.target.value)} />
                     ))}
                   </div>
                 </fieldset>
@@ -122,7 +219,7 @@ export function QuoteInquiry() {
                 </fieldset>
                 <p className="dim">Vi använder dina uppgifter för att svara på förfrågan. <Link to="/integritet">Så hanterar vi personuppgifter.</Link></p>
                 {error && <p className="notice notice-error" role="alert">{error}</p>}
-                <button className="btn" type="submit" disabled={busy}>
+                <button className="btn" type="submit" disabled={busy || productLoading}>
                   {busy ? 'Skickar…' : 'Skicka förfrågan'}
                 </button>
               </form>

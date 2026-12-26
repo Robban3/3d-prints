@@ -113,9 +113,11 @@ function orderRows(order: AnyOrder): string {
 
 export function orderConfirmation(order: AnyOrder): Mail {
   const paymentLine = order.payment
-    ? order.payment.test
-      ? 'Betalning: ingen betalning har genomförts (butiken kör i testläge).'
-      : `Betalning: Klarna${order.payment.reference ? `, referens ${order.payment.reference}` : ''}.`
+    ? order.payment.sandbox
+      ? 'Betalning: testbetalning – ingen riktig betalning har genomförts.'
+      : order.payment.test
+        ? 'Betalning: ingen betalning har genomförts i kassan. Vi kontaktar dig för att bekräfta beställningen och betalningen.'
+        : `Betalning: Klarna${order.payment.reference ? `, referens ${order.payment.reference}` : ''}.`
     : 'Betalning: betalningsuppgifter saknas. Kontakta support@formlabb.se innan du betalar.';
 
   return {

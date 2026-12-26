@@ -3,6 +3,7 @@ import { afterEach, describe, it } from 'node:test';
 import {
   createSession,
   isConfigured,
+  publicPaymentConfig,
   klarnaConfig,
   payloadForCustomOrder,
   payloadForOrder,
@@ -24,6 +25,8 @@ const lines: OrderLine[] = [
 afterEach(() => {
   delete process.env.KLARNA_USERNAME;
   delete process.env.KLARNA_PASSWORD;
+  delete process.env.KLARNA_ENV;
+  delete process.env.KLARNA_API_BASE;
 });
 
 describe('belopp', () => {
@@ -136,6 +139,42 @@ describe('konfiguration', () => {
   it('räknas som okonfigurerad utan nycklar', () => {
     assert.equal(isConfigured(), false);
     assert.equal(klarnaConfig(), undefined);
+  });
+
+  it('marknadsför inte mock eller sandbox som skarp betalning', () => {
+    assert.deepEqual(publicPaymentConfig(), { provider: 'klarna', live: false, sandbox: false });
+    process.env.KLARNA_USERNAME = 'test';
+    process.env.KLARNA_PASSWORD = 'hemlis';
+    assert.deepEqual(publicPaymentConfig(), { provider: 'klarna', live: false, sandbox: true });
+    process.env.KLARNA_ENV = 'production';
+    assert.deepEqual(publicPaymentConfig(), { provider: 'klarna', live: true, sandbox: false });
+    process.env.KLARNA_API_BASE = 'https://api.playground.klarna.com';
+    assert.deepEqual(publicPaymentConfig(), { provider: 'klarna', live: false, sandbox: true });
+  });
+
+  it('markerar verklig sandboxsession och sandboxorder utan att märka produktionssvar som test', async () => {
+    process.env.KLARNA_USERNAME = 'test';
+    process.env.KLARNA_PASSWORD = 'hemlis';
+    const oldFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (input: string | URL | Request) => {
+        const url = String(input);
+        assert.match(url, /^https:\/\/api(?:\.playground)?\.klarna\.com\//);
+        return new Response(JSON.stringify(url.endsWith('/sessions')
+          ? { session_id: 'session', client_token: 'token' }
+          : { order_id: 'order', fraud_status: 'ACCEPTED' }), { status: 200 });
+      };
+      const payload = payloadForOrder({ lines, shipping: 0, total: 1297 }, config);
+      const sandboxSession = await createSession(payload);
+      assert.equal(sandboxSession.mock, false);
+      assert.equal(sandboxSession.sandbox, true);
+      assert.equal((await placeOrder('token-test-1234', payload)).sandbox, true);
+      process.env.KLARNA_ENV = 'production';
+      assert.equal((await createSession(payload)).sandbox, undefined);
+      assert.equal((await placeOrder('token-test-1234', payload)).sandbox, undefined);
+    } finally {
+      globalThis.fetch = oldFetch;
+    }
   });
 
   it('använder playground som standard och produktion när det begärs', () => {

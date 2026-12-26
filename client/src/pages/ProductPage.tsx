@@ -1,11 +1,11 @@
-import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPath } from '../lib/productAvailability';
-import { useEffect, useState } from 'react';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor } from '../lib/productAvailability';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
 import { ProductCard } from '../components/ProductCard';
 import { Rating } from '../components/Rating';
 import { Icon } from '../components/Icon';
-import { fetchProduct } from '../lib/api';
+import { fetchProduct, fetchConfig } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCart } from '../lib/cart';
 import { formatHours, formatPrice } from '../lib/format';
@@ -15,6 +15,7 @@ import { NameOrnamentPreview } from '../components/NameOrnamentPreview';
 import { requiresPersonalName, normalizeOrnamentName, ornamentNameError, ornamentGreetingError, ORNAMENT_NAME_MAX_LENGTH } from '../lib/ornamentName';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from '../components/ProductPrice';
+import './ProductPage.css';
 
 export function ProductPage() {
   const { slug = '' } = useParams();
@@ -23,6 +24,10 @@ export function ProductPage() {
   const { data, loading, error } = useAsync(() => fetchProduct(slug), [slug]);
 
   const product = data?.product;
+  const config = useAsync(() => fetchConfig(), []);
+  const shipping = config.data?.shipping;
+  const buyActionsRef = useRef<HTMLDivElement>(null);
+  const [buyActionsVisible, setBuyActionsVisible] = useState(false);
   const [color, setColor] = useState('');
   const [sizeId, setSizeId] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -46,6 +51,16 @@ export function ProductPage() {
     setSecondLine('jul');
     setNameTouched(false);
   }, [product]);
+
+  useEffect(() => {
+    setBuyActionsVisible(false);
+    const actions = buyActionsRef.current;
+    if (!actions || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setBuyActionsVisible((entry?.intersectionRatio ?? 0) >= 0.6),
+      { threshold: 0.6, rootMargin: '0px 0px -90px 0px' });
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, [product, loading]);
 
   if (loading)
     return (
@@ -93,6 +108,23 @@ export function ProductPage() {
   const personalText = greeting ? `${normalizeOrnamentName(personalization)} / ${normalizeOrnamentName(secondLine)}` : normalizeOrnamentName(personalization);
   const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : signature ? 'namnstället' : 'ornamentet') ?? null : null;
 
+  const maxQuantity = madeToOrder ? 99 : Math.max(1, Math.min(99, product.stock));
+  const canBuy = !comingSoon && !quoteOnly && (madeToOrder || product.stock > 0);
+  const hasOptions = personalized || product.colors.length > 1 || Boolean(product.sizes?.length);
+  const deliveryNeedsConfirmation = madeToOrder || quoteOnly || personalized || product.specificationsPending || quantity > product.stock;
+  const showProductionTime = (canBuy || quoteOnly) && deliveryNeedsConfirmation && Number.isFinite(printTimeHours) && printTimeHours > 0;
+  const shippingText = shipping
+    ? `Spårbar PostNord-frakt: ${formatPrice(shipping.fee)} · Fri frakt från ${formatPrice(shipping.freeThreshold)}. Normalt 1–4 vardagar efter avsändning inom Sverige, beroende på tjänst och postnummer.`
+    : 'Spårbar PostNord-frakt. Frakt och totalsumma visas i varukorgen. Normalt 1–4 vardagar efter avsändning inom Sverige, beroende på tjänst och postnummer.';
+
+  function jumpToOptions() {
+    if (personalized && nameError) setNameTouched(true);
+    const options = document.getElementById('produktval');
+    const target = options?.querySelector<HTMLElement>(personalized ? '#ornament-name' : 'button[aria-pressed="true"], button[aria-pressed="false"]') ?? options;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: 'center', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+
   function addToCart(goToCart: boolean) {
     if (!product || comingSoon || quoteOnly || (!madeToOrder && product.stock <= 0)) return;
     if (nameError) { setNameTouched(true); document.getElementById('ornament-name')?.focus(); return; }
@@ -117,13 +149,13 @@ export function ProductPage() {
   }
 
   return (
-    <section className="section">
+    <section className={`section product-shopping-page${canBuy ? ' has-mobile-purchase' : ''}`}>
       <div className="container">
         <nav className="breadcrumbs" aria-label="Brödsmulor">
           <Link to="/">Start</Link> / <Link to="/produkter">Produkter</Link> / {product.name}
         </nav>
 
-        <div className="product-layout">
+        <div className="product-layout product-shopping-layout">
           <div className="stack product-media">
             <div className="product-hero-art">
               <ProductImage product={{ ...product, image }} priority sizes="(max-width: 900px) 100vw, 50vw" />
@@ -166,7 +198,7 @@ export function ProductPage() {
           </div>
 
           <div className="stack product-details" style={{ gap: 22 }}>
-            <div>
+            <div className="product-heading">
               <div className="row">
                 <span className="badge badge-accent">
                   {comingSoon || madeToOrder ? 'Beställningsvara' : (quoteOnly && product.specificationsPending) ? 'Specialbeställning' : `${product.material.toUpperCase()} ${product.finish}`}
@@ -177,36 +209,34 @@ export function ProductPage() {
                 {product.name}
               </h1>
               {articleNumber && <p className="dim">Artikelnummer: <strong>{articleNumber}</strong></p>}
-              <p className="muted" style={{ fontSize: '1.05rem' }}>
-                {product.tagline}
-              </p>
+              <p className="muted product-tagline">{product.tagline}</p>
+              <div className="product-top-price">
+                {quoteOnly ? <strong className="price">{product.price > 0 ? formatPrice(product.price) : 'Pris på förfrågan'}</strong>
+                  : comingSoon ? <strong className="price">{formatPrice(unitPrice)}</strong>
+                  : <ProductPrice product={product} delta={size?.priceDelta ?? 0} />}
+                {!quoteOnly && !comingSoon && <span className="field-hint">per styck · inkl. moms</span>}
+              </div>
+              <div className="product-delivery" aria-label="Leveransinformation">
+                <Icon name="truck" size={20} />
+                <div>
+                  <strong>{comingSoon ? 'Kommande – kan inte beställas ännu' : quoteOnly ? 'Tillverkas på förfrågan' : !canBuy ? 'Tillfälligt slut' : deliveryNeedsConfirmation ? 'Tillverkas efter bekräftelse' : 'Lagerförd vara: skickas normalt inom 1–3 arbetsdagar'}</strong>
+                  {comingSoon ? <p>Leveranstid meddelas vid förfrågan.</p> : (deliveryNeedsConfirmation || !canBuy) ? <p>Vi bekräftar leveranstid {quoteOnly || !canBuy ? 'vid förfrågan' : 'innan produktionen startar'}.{product.category === 'nyar' ? ' Leverans före nyår kan inte garanteras.' : ''}</p> : null}
+                  {showProductionTime && <p>Beräknad maskintid: ca {formatHours(printTimeHours * quantity)} {quantity === 1 ? 'per exemplar' : 'för valt antal'} – inte total leveranstid.</p>}
+                  {!comingSoon && <p className="field-hint">{quoteOnly ? 'Frakt meddelas i offerten. Normalt 1–4 vardagar efter avsändning inom Sverige, beroende på tjänst och postnummer.' : shippingText} Helger och avvikelser kan påverka.</p>}
+                </div>
+              </div>
             </div>
 
-            <p>{product.description}</p>
-
-            <ul className="tick-list">
-              {product.highlights.map((highlight) => (
-                <li key={highlight}>{highlight}</li>
-              ))}
-            </ul>
-
-            {comingSoon ? (
-              <div className="panel stack">
-                <p><strong>Kommande – kan inte beställas ännu</strong></p>
-                <div className="price">{formatPrice(unitPrice)}</div>
-                <p>Leveranstid meddelas vid förfrågan.</p>
-              </div>
-            ) : quoteOnly ? (
-              <div className="panel stack">
-                <strong className="price">{product.price > 0 ? formatPrice(product.price) : 'Pris på förfrågan'}</strong>
+            {comingSoon ? null : quoteOnly ? (
+              <div className="panel stack product-purchase">
                 <p>{product.price > 0 ? 'Kontakta oss för att beställa och få besked om leveranstid.' : 'Kontakta oss för pris och leveranstid innan du beställer.'}</p>
-                <div><Link className="btn" to={productInquiryPath}>Begär offert</Link></div>
+                <div><Link className="btn" to={productInquiryPathFor(product, size?.id)}>Begär offert</Link></div>
               </div>
             ) : <>
-            <div className="panel">
+            <div className="panel product-purchase" id="produktval" tabIndex={-1}>
               <div className="stack" style={{ gap: 20 }}>
-                {productPrice(product, size?.priceDelta ?? 0).sale && <div className="sale-detail"><span className="badge">Fyndhörnan · −{product.discountPercent} %</span><ProductPrice product={product} delta={size?.priceDelta ?? 0} /></div>}
-                {madeToOrder && <p className="notice">Beställningsvara. Produktbilden är en designvisualisering. Slutliga specifikationer och leveranstid bekräftas innan produktionen startar.</p>}
+                {productPrice(product, size?.priceDelta ?? 0).sale && <span className="badge">Fyndhörnan · −{product.discountPercent} %</span>}
+                {madeToOrder && <p className="notice">Produktbilden är en designvisualisering. Slutliga specifikationer bekräftas före produktion.</p>}
                 {personalized && (
                   <div className="ornament-name-field">
                     <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : signature ? 'Namn på namnstället' : 'Namn på ornamentet'}</label>
@@ -277,7 +307,8 @@ export function ProductPage() {
                       <span>{quantity}</span>
                       <button
                         type="button"
-                        onClick={() => setQuantity((n) => Math.min(99, n + 1))}
+                        onClick={() => setQuantity((n) => Math.min(maxQuantity, n + 1))}
+                        disabled={quantity >= maxQuantity}
                         aria-label="Öka antal"
                       >
                         +
@@ -292,7 +323,7 @@ export function ProductPage() {
                   </div>
                 </div>
 
-                <div className="row">
+                <div className="row product-buy-actions" ref={buyActionsRef}>
                   <button type="button" className="btn btn-lg" disabled={!madeToOrder && product.stock <= 0} onClick={() => addToCart(false)}>
                     <Icon name="bag" size={20} />
                     Lägg i varukorg
@@ -307,23 +338,28 @@ export function ProductPage() {
                   </button>
                 </div>
                 {added && <p className="notice notice-success">Tillagd i varukorgen.</p>}
-                <p className="dim" style={{ margin: 0, fontSize: '0.86rem' }}>
-                  Leveranstiden varierar mellan produkter och meddelas vid beställning. Fri frakt över 699 kr.
-                </p>
+
               </div>
             </div>
 
-            <div className="panel panel-tight">
+            <div className="panel panel-tight product-customize">
               <h3>Vill du ha den annorlunda?</h3>
               <p className="muted" style={{ marginBottom: 12 }}>
                 Vi ändrar gärna mått, färg eller detaljer på våra egna modeller – eller printar din
                 egen fil från grunden.
               </p>
-              <Link className="btn btn-ghost" to="/egen-print">
+              <Link className="btn btn-ghost" to={productInquiryPathFor(product, size?.id)}>
                 Beställ en egen variant
               </Link>
             </div>
             </>}
+            <div className="product-description stack">
+              <h2>Om produkten</h2>
+              <p>{product.description}</p>
+              {product.highlights.length > 0 && <ul className="tick-list">
+                {product.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+              </ul>}
+            </div>
           </div>
         </div>
 
@@ -338,6 +374,19 @@ export function ProductPage() {
           </div>
         )}
       </div>
+      {canBuy && !buyActionsVisible && (
+        <aside className="product-mobile-purchase" aria-label="Fast köpmeny">
+          <div className="product-mobile-purchase-price">
+            <strong>{formatPrice(unitPrice * quantity)}</strong>
+            <span>{quantity > 1 ? `Totalt för ${quantity} st` : 'Inkl. moms'}</span>
+          </div>
+          <button type="button" className="btn" aria-label={hasOptions ? (personalized ? 'Välj personlig text och köp' : 'Välj alternativ och köp') : 'Köp nu via fast köpknapp'}
+            aria-controls={hasOptions ? 'produktval' : undefined}
+            onClick={() => hasOptions ? jumpToOptions() : addToCart(true)}>
+            {hasOptions ? (personalized ? 'Anpassa och köp' : 'Välj alternativ') : 'Köp nu'}
+          </button>
+        </aside>
+      )}
     </section>
   );
 }

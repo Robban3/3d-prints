@@ -25,6 +25,7 @@ import {
   KlarnaError,
   createSession,
   isConfigured,
+  publicPaymentConfig,
   klarnaConfig,
   payloadForCustomOrder,
   payloadForOrder,
@@ -88,7 +89,7 @@ api.get('/config', async (_req, res) => {
     quoteLimits: QUOTE_LIMITS,
     shipping: { fee: SHIPPING_FEE, freeThreshold: FREE_SHIPPING_THRESHOLD },
     upload: { maxBytes: MAX_UPLOAD_BYTES, extensions: ALLOWED_EXTENSIONS },
-    payment: { provider: 'klarna', live: isConfigured() },
+    payment: publicPaymentConfig(),
   });
 });
 
@@ -180,6 +181,7 @@ api.post('/payments/session', sessionLimit, async (req, res) => {
       clientToken: session.clientToken,
       paymentMethodCategories: session.paymentMethodCategories,
       test: session.mock,
+      ...(session.sandbox ? { sandbox: true } : {}),
     },
     amount: payload.order_amount,
     summary,
@@ -204,9 +206,10 @@ async function settle(
   return {
     provider: 'klarna',
     reference: placed.orderId,
-    status: placed.fraudStatus === 'ACCEPTED' ? 'auktoriserad' : placed.fraudStatus === 'REJECTED' ? 'obetald' : 'avvaktar',
+    status: placed.sandbox ? 'avvaktar' : placed.fraudStatus === 'ACCEPTED' ? 'auktoriserad' : placed.fraudStatus === 'REJECTED' ? 'obetald' : 'avvaktar',
     fraudStatus: placed.fraudStatus,
-    test: placed.mock,
+    test: placed.mock || placed.sandbox === true,
+    ...(placed.sandbox ? { sandbox: true } : {}),
   };
 }
 
@@ -387,7 +390,12 @@ api.post('/payments/klarna/notification', async (req, res) => {
   const status = event === 'FRAUD_RISK_ACCEPTED' ? 'auktoriserad' : 'obetald';
   await updateOrder(match.id, (order) => ({
     ...order,
-    payment: order.payment ? { ...order.payment, status, fraudStatus: event } : order.payment,
+    payment: order.payment ? {
+      ...order.payment,
+      // En testnotifiering får aldrig göra en sandbox- eller mockorder skarpt auktoriserad.
+      status: order.payment.test || order.payment.sandbox ? 'avvaktar' : status,
+      fraudStatus: event,
+    } : order.payment,
   }));
 
   res.json({ ok: true });

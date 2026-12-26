@@ -110,10 +110,12 @@ export function OrderSummary({ order }: { order: AnyOrder }) {
         >
           <span className="field-label">Betalning</span>
           <div className="payment-line" style={{ marginTop: 8 }}>
-            <span className="klarna-mark">Klarna</span>
+            {!order.payment.test && !order.payment.sandbox && <span className="klarna-mark">Klarna</span>}
             <span className="muted" style={{ fontSize: '0.9rem' }}>
-              {order.payment.status === 'auktoriserad' ? 'Godkänd' : 'Avvaktar betalning'}
-              {order.payment.test ? ' · testläge' : ''}
+              {order.payment.sandbox
+                ? 'Testbetalning – ingen riktig betalning'
+                : order.payment.test ? 'Avvaktar betalning'
+                  : order.payment.status === 'auktoriserad' ? 'Auktoriserad' : 'Avvaktar betalning'}
             </span>
           </div>
           {order.payment.reference && (
@@ -121,9 +123,9 @@ export function OrderSummary({ order }: { order: AnyOrder }) {
               Referens {order.payment.reference}
             </span>
           )}
-          {order.payment.test && (
+          {order.payment.test && !order.payment.sandbox && (
             <span className="dim" style={{ display: 'block', marginTop: 6, fontSize: '0.84rem' }}>
-              Butiken saknar Klarna-nycklar, så ingen betalning har genomförts.
+              Ingen betalning har genomförts i kassan. Vi kontaktar dig för att bekräfta beställningen och betalningen.
             </span>
           )}
         </div>
