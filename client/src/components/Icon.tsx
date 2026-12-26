@@ -23,6 +23,7 @@ export type IconName =
   | 'card'
   | 'upload'
   | 'file'
+  | 'sign'
   | 'target'
   | 'cube'
   | 'leaf'
@@ -140,6 +141,7 @@ const paths: Record<IconName, JSX.Element> = {
       <path d="M13 3.5v5h5" />
     </>
   ),
+  sign: <><path d="M12 3.5v3M12 16.5v4M8 20.5h8" /><rect x="3" y="6.5" width="18" height="10" rx="1.5" /><path d="M7 10.2h10M7 13h7" /></>,
   target: (
     <>
       <circle cx="12" cy="12" r="8.5" />

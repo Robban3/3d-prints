@@ -124,10 +124,22 @@ it('visar tydligt underkategorier till Skyltar i både mobil- och datormeny', as
   expect(await within(mobile).findByRole('link',{name:'Skyltar'})).toHaveAttribute('href','/kategori/skyltar');
   expect(within(mobile).getByRole('link',{name:'Namnskyltar'})).toHaveAttribute('href','/kategori/namnbrickor-skyltar');
   expect(within(mobile).getByRole('link',{name:'Övriga skyltar'})).toHaveAttribute('href','/kategori/ovriga-skyltar');
+  for (const [name, size] of [['Skyltar', '21'], ['Namnskyltar', '18'], ['Övriga skyltar', '18']]) {
+    const icons = within(mobile).getByRole('link', {name}).querySelectorAll('svg');
+    expect(icons).toHaveLength(2);
+    expect(icons[0]).toHaveAttribute('width', size);
+    expect(icons[0]!.querySelector('rect')).toHaveAttribute('width', '18');
+  }
   await user.keyboard('{Escape}');
   const desktop = screen.getByRole('navigation',{name:'Huvudmeny'});
   await user.click(within(desktop).getByRole('button',{name:'Butik'}));
   expect(await within(desktop).findByRole('link',{name:'Skyltar'})).toHaveAttribute('href','/kategori/skyltar');
   expect(within(desktop).getByRole('link',{name:'Namnskyltar'})).toHaveAttribute('href','/kategori/namnbrickor-skyltar');
   expect(within(desktop).getByRole('link',{name:'Övriga skyltar'})).toHaveAttribute('href','/kategori/ovriga-skyltar');
+  for (const [name, size] of [['Skyltar', '24'], ['Namnskyltar', '18'], ['Övriga skyltar', '18']]) {
+    const icons = within(desktop).getByRole('link', {name}).querySelectorAll('svg');
+    expect(icons).toHaveLength(2);
+    expect(icons[0]).toHaveAttribute('width', size);
+    expect(icons[0]!.querySelector('rect')).toHaveAttribute('width', '18');
+  }
 });

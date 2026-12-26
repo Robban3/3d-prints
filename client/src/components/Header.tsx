@@ -18,7 +18,7 @@ const links = [
 
 const categoryIcons: Record<string, IconName> = {
   inredning: 'home', kontor: 'desk', kok: 'kitchen', prylar: 'hobby',
-  skyltar: 'file', 'namnbrickor-skyltar': 'file', 'ovriga-skyltar': 'file',
+  skyltar: 'sign', 'namnbrickor-skyltar': 'sign', 'ovriga-skyltar': 'sign',
   tillbehor: 'cube', julkollektionen: 'tree', halloween: 'pumpkin', nyar: 'sparkle',
 };
 const seasonalIds = new Set(['julkollektionen', 'halloween', 'nyar']);
@@ -179,7 +179,7 @@ export function Header() {
                           <Icon name="chevronRight" size={16} className="nav-menu-arrow" />
                         </Link>
                         {children.length > 0 && <div className="nav-category-children" aria-label={`Underkategorier till ${category.name}`}>
-                          {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setShopOpen(false)}><span>{child.name}</span><Icon name="chevronRight" size={16} className="nav-menu-arrow" /></Link>)}
+                          {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setShopOpen(false)}><Icon name={categoryIcons[child.id] ?? 'grid'} size={18} /><span>{child.name}</span><Icon name="chevronRight" size={16} className="nav-menu-arrow" /></Link>)}
                         </div>}
                         </div>
                       ))}
@@ -289,7 +289,7 @@ export function Header() {
                   <Icon name="chevronRight" size={16} />
                 </Link>
                 {children.length > 0 && <div className="nav-category-children" aria-label={`Underkategorier till ${category.name}`}>
-                  {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setMobileOpen(false)}><span>{child.name}</span><Icon name="chevronRight" size={16} /></Link>)}
+                  {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setMobileOpen(false)}><Icon name={categoryIcons[child.id] ?? 'grid'} size={18} /><span>{child.name}</span><Icon name="chevronRight" size={16} /></Link>)}
                 </div>}
                 </div>
               ))}
