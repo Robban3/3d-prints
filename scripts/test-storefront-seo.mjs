@@ -256,8 +256,8 @@ test('Skyltar aggregates both sign groups, links to children and designer, and k
   const html = await parent.text();
   for (const link of ['/kategori/namnbrickor-skyltar','/kategori/ovriga-skyltar','/designa-skylt','/produkter/namnskylt-art-deco','/produkter/skylt-husnummer']) assert.ok(html.includes('href="' + link + '"'));
   assert.ok(html.includes('https://formlabb.se/kategori/skyltar'));
-  assert.ok(html.includes('https://formlabb.se/images/categories/skyltar-v2.webp'));
-  assert.ok((await (await get('/kategori/klickers')).text()).includes('https://formlabb.se/images/categories/klickers-v2.webp'));
+  assert.ok(html.includes('https://formlabb.se/images/categories/skyltar-v3.webp'));
+  assert.ok((await (await get('/kategori/klickers')).text()).includes('https://formlabb.se/images/categories/klickers-v3.webp'));
   const child = await get('/kategori/namnbrickor-skyltar');
   const childHtml = await child.text();
   assert.ok(childHtml.includes('<h1>Namnskyltar</h1>'));
