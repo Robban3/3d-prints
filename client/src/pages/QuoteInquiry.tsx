@@ -6,6 +6,11 @@ import { ApiError, sendQuoteInquiry } from '../lib/api';
 
 const fileTypes = '.stl,.obj,.3mf,.step,.stp,.f3d';
 const photoTypes = '.png,.jpg,.jpeg,image/png,image/jpeg';
+const dimensionFields = [
+  ['height', 'Höjd (mm)'],
+  ['width', 'Bredd (mm)'],
+  ['depth', 'Djup (mm)'],
+] as const;
 const photoViews = [
   ['photoFront', 'Framifrån'],
   ['photoBack', 'Bakifrån'],
@@ -81,13 +86,23 @@ export function QuoteInquiry() {
                 <TextAreaField
                   name="description"
                   label="Vad vill du ha hjälp med?"
-                  placeholder="Beskriv delen och ange gärna ungefärliga mått, antal och hur den ska användas."
+                  placeholder="Beskriv delen, antal och hur den ska användas."
                   required
                   minLength={10}
                   maxLength={2000}
                   rows={5}
                   error={fields.description}
                 />
+                <fieldset className="stack" style={{ minWidth: 0, border: 0, margin: 0, padding: 0, gap: 12 }}>
+                  <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Önskade mått (obligatoriskt)</legend>
+                  <p className="dim">Ange ungefärliga yttermått i millimeter (mm). 15 cm = 150 mm.</p>
+                  <div className="grid-3">
+                    {dimensionFields.map(([name, label]) => (
+                      <TextField key={name} name={name} label={label} type="number" inputMode="decimal"
+                        min={0.1} max={100000} step="any" required error={fields[name]} />
+                    ))}
+                  </div>
+                </fieldset>
                 <TextField
                   name="model"
                   type="file"
@@ -98,7 +113,7 @@ export function QuoteInquiry() {
                 />
                 <fieldset className="stack" style={{ minWidth: 0, border: 0, margin: 0, padding: 0, gap: 12 }}>
                   <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Referensbilder (valfritt)</legend>
-                  <p className="dim">Har du ingen 3D-fil? Skicka gärna foton rakt framifrån, bakifrån och från båda sidor, så kan vi bedöma om delen går att modellera. Lägg gärna en linjal bredvid delen på en bild eller ange ett mått ovan. PNG eller JPG, högst 4 MB per bild.</p>
+                  <p className="dim">Har du ingen 3D-fil? Skicka gärna foton rakt framifrån, bakifrån och från båda sidor, så kan vi bedöma om delen går att modellera. Lägg gärna en linjal bredvid delen på en bild. PNG eller JPG, högst 4 MB per bild.</p>
                   {photoViews.map(([name, label]) => (
                     <TextField key={name} name={name} label={label} type="file" accept={photoTypes} error={fields[name]} />
                   ))}

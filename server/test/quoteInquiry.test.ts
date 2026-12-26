@@ -31,6 +31,9 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
       const data = new FormData();
       data.set('email', email);
       data.set('description', 'Behöver två prototyper.');
+      data.set('height', '150');
+      data.set('width', '120');
+      data.set('depth', '12,5');
       return data;
     };
     const noFile = await fetch(url, { method: 'POST', body: form() });
@@ -56,6 +59,9 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
       assert.match(raw, /Content-Type: text\/html/);
     }
     assert.ok(decoded.every(text => text.includes('FORMLABB') && text.includes('Svara på det här mejlet för att kontakta kunden.')));
+    assert.ok(decoded.every(text =>
+      text.includes('Önskade mått: Höjd: 150 mm, Bredd: 120 mm, Djup: 12,5 mm') &&
+      text.includes('<strong>Önskade mått</strong><br>Höjd: 150 mm, Bredd: 120 mm, Djup: 12,5 mm')));
     assert.ok(decoded.some(text => text.includes('Behöver två prototyper.') && text.includes('Ingen fil bifogad')));
     assert.ok(decoded.some(text => text.includes('En prototyp &lt;med kant&gt;.<br>Tack &amp; hej!')));
     assert.ok(messages.some(text => text.includes('multipart/mixed') && text.includes('prototyp.stl')));
@@ -116,6 +122,23 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     const rejectedBig = await fetch(url, { method: 'POST', body: bigPhoto });
     assert.equal(rejectedBig.status, 400);
     assert.match((await rejectedBig.json() as { fields: { photoRight: string } }).fields.photoRight, /4 MB/);
+
+    const beforeInvalidDimensions = await readdir(path);
+    for (const [field, value] of [
+      ['height', undefined], ['width', undefined], ['depth', undefined],
+      ['height', '0'], ['width', '-10'], ['depth', 'abc'],
+      ['height', 'Infinity'], ['width', '100001'],
+    ] as const) {
+      const invalidDimensions = form();
+      if (value === undefined) invalidDimensions.delete(field);
+      else invalidDimensions.set(field, value);
+      const response = await fetch(url, {
+        method: 'POST', body: invalidDimensions, headers: { 'X-Forwarded-For': '192.0.2.4' },
+      });
+      assert.equal(response.status, 400, field);
+      assert.ok((await response.json() as { fields: Record<string, string> }).fields[field]);
+    }
+    assert.deepEqual(await readdir(path), beforeInvalidDimensions);
 
     const notConfigured = form();
     process.env.NODE_ENV = 'production';

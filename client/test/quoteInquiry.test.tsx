@@ -19,10 +19,14 @@ it('går från beställningssidan till det korta offertformuläret och skickar u
   expect(screen.queryByLabelText('Gatuadress')).not.toBeInTheDocument();
   await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
   await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag behöver printa två delar.');
+  await user.type(screen.getByLabelText('Höjd (mm)'), '150');
+  await user.type(screen.getByLabelText('Bredd (mm)'), '120');
+  await user.type(screen.getByLabelText('Djup (mm)'), '12.5');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
   expect(Array.from(vi.mocked(sendQuoteInquiry).mock.calls[0]![0].entries())).toEqual([
     ['email', 'kund@example.test'], ['description', 'Jag behöver printa två delar.'],
+    ['height', '150'], ['width', '120'], ['depth', '12.5'],
   ]);
   await user.click(screen.getByRole('link', { name: 'Till det vanliga beställningsformuläret' }));
   expect(screen.getByLabelText('Gatuadress')).toBeInTheDocument();
@@ -41,6 +45,9 @@ it('skickar valda referensbilder i separata fält och låter övriga vinklar var
   const right = new File(['bild'], 'right.jpg', { type: 'image/jpeg' });
   await user.upload(screen.getByLabelText('Framifrån'), front);
   await user.upload(screen.getByLabelText('Höger'), right);
+  await user.type(screen.getByLabelText('Höjd (mm)'), '150');
+  await user.type(screen.getByLabelText('Bredd (mm)'), '120');
+  await user.type(screen.getByLabelText('Djup (mm)'), '12.5');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
   const data = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
@@ -49,4 +56,33 @@ it('skickar valda referensbilder i separata fält och låter övriga vinklar var
   expect(data.has('photoBack')).toBe(false);
   expect(data.has('photoLeft')).toBe(false);
   expect(data.has('model')).toBe(false);
+});
+
+it('kräver positiva värden för höjd, bredd och djup innan formuläret kan skickas', async () => {
+  vi.mocked(sendQuoteInquiry).mockClear();
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/egen-print?offert=1']}><CustomOrderPage /></MemoryRouter>);
+  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag behöver en reservdel.');
+  const height = screen.getByRole('spinbutton', { name: 'Höjd (mm)' });
+  const width = screen.getByRole('spinbutton', { name: 'Bredd (mm)' });
+  const depth = screen.getByRole('spinbutton', { name: 'Djup (mm)' });
+  for (const input of [height, width, depth]) {
+    expect(input).toBeRequired();
+    expect(input).toBeInvalid();
+  }
+  await user.type(height, '150');
+  await user.type(width, '120');
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(sendQuoteInquiry).not.toHaveBeenCalled();
+  await user.type(depth, '0');
+  expect(depth).toBeInvalid();
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(sendQuoteInquiry).not.toHaveBeenCalled();
+  await user.clear(depth);
+  await user.type(depth, '12.5');
+  expect(depth).toBeValid();
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
+  expect(sendQuoteInquiry).toHaveBeenCalledTimes(1);
 });

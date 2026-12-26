@@ -7,6 +7,11 @@ import { rateLimit } from './rateLimit.ts';
 import { ALLOWED_EXTENSIONS, extensionOf, isAllowedFileName } from './uploads.ts';
 import { ValidationError } from './validation.ts';
 
+const dimensionFields = [
+  { field: 'height', label: 'Höjd' },
+  { field: 'width', label: 'Bredd' },
+  { field: 'depth', label: 'Djup' },
+] as const;
 const photoViews = [
   { field: 'photoFront', label: 'Framifrån', name: 'framifran' },
   { field: 'photoBack', label: 'Bakifrån', name: 'bakifran' },
@@ -31,7 +36,7 @@ async function photoFormat(photo: Express.Multer.File): Promise<'png' | 'jpeg' |
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 2, files: 5, parts: 8 },
+  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 5, files: 5, parts: 11 },
 }).fields([{ name: 'model', maxCount: 1 }, ...photoViews.map(({ field }) => ({ name: field, maxCount: 1 }))]);
 const limit = rateLimit({
   name: 'quote-inquiry',
@@ -69,6 +74,16 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     fields.email = 'Ange en giltig e-postadress.';
   if (description.length < 10 || description.length > 2000)
     fields.description = 'Beskriv vad du behöver med 10–2 000 tecken.';
+  const dimensions: string[] = [];
+  for (const { field, label } of dimensionFields) {
+    const raw = typeof req.body?.[field] === 'string' ? req.body[field].trim() : '';
+    const value = Number(raw.replace(',', '.'));
+    if (!/^\d+(?:[.,]\d+)?$/.test(raw) || !Number.isFinite(value) || value < 0.1 || value > 100000) {
+      fields[field] = 'Ange ett mått mellan 0,1 och 100 000 mm.';
+    } else {
+      dimensions.push(`${label}: ${String(value).replace('.', ',')} mm`);
+    }
+  }
   if (file && (!file.size || !isAllowedFileName(file.originalname)))
     fields.model = `Bifoga en 3D-fil i något av dessa format: ${ALLOWED_EXTENSIONS.join(', ')}.`;
   const photos: { label: string; filename: string; content: Buffer; contentType: string }[] = [];
@@ -95,6 +110,7 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
   const to = process.env.ADMIN_EMAIL?.trim() || 'support@formlabb.se';
   const title = 'Ny offertförfrågan om 3D-print';
   const notice = 'En kund vill ha prisförslag. Det här är ingen beställning.';
+  const dimensionText = dimensions.join(', ');
   const model = file ? file.originalname : 'Ingen fil bifogad';
   const views = photos.length ? photos.map(({ label, filename }) => `${label}: ${filename}`) : ['Inga bilder bifogade'];
   const attachments = [
@@ -105,6 +121,7 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     `<p style="margin:0 0 20px">${notice}</p>`,
     `<p style="margin:0 0 16px"><strong>Kundens e-post</strong><br>${escapeMail(email)}</p>`,
     `<p style="margin:0 0 16px"><strong>Beskrivning</strong><br>${escapeMail(description).replace(/\r\n?|\n/g, '<br>')}</p>`,
+    `<p style="margin:0 0 16px"><strong>Önskade mått</strong><br>${escapeMail(dimensionText)}</p>`,
     `<p style="margin:0 0 16px"><strong>3D-fil</strong><br>${escapeMail(model)}</p>`,
     `<p style="margin:0"><strong>Referensbilder</strong><br>${views.map(escapeMail).join('<br>')}</p>`,
   ].join('');
@@ -114,7 +131,7 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
       ...(to.toLowerCase() !== OWNER_NOTIFICATION_EMAIL ? { cc: OWNER_NOTIFICATION_EMAIL } : {}),
       replyTo: email,
       subject: title,
-      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\n3D-fil: ${model}\n\nReferensbilder:\n${views.join('\n')}\n\nSvara på det här mejlet för att kontakta kunden.`,
+      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\nÖnskade mått: ${dimensionText}\n\n3D-fil: ${model}\n\nReferensbilder:\n${views.join('\n')}\n\nSvara på det här mejlet för att kontakta kunden.`,
       html: mailLayout('OFFERTFÖRFRÅGAN', title, body, undefined, { internal: true }),
       ...(attachments.length ? { attachments } : {}),
     }, { htmlPreview: true });
