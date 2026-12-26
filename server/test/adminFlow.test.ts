@@ -164,6 +164,6 @@ describe('ta bort en produkt', () => {
   it('rör inte det ursprungliga sortimentet', async () => {
     const product = await addProduct();
     await deleteProduct(product.id);
-    assert.equal((await allProducts()).length, 15);
+    assert.equal((await allProducts()).length, 25);
   });
 });

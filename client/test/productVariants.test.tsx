@@ -261,3 +261,24 @@ it('visar den primära studiobilden på produktkortet även när originalfoto fi
   expect(rendered.container.querySelectorAll('.product-card img')).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Köp nu' })).toBeEnabled();
 });
+
+it('visar klickerkoncept utan uppdiktade specifikationer och låter kunden begära produktbunden offert', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'klicker-cyber-reactor', name: 'Cyber Reactor – klicker', category: 'klickers', price: 0, stock: 0,
+      specificationsPending: true, printTimeHours: 0, weightGrams: 0, dimensions: { width: 0, depth: 0, height: 0 },
+      sizes: undefined, colors: ['Svart / neongrön / silver'], image: image('cyber-reactor'), variantImages: undefined },
+    related: [],
+  });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/klicker-cyber-reactor']}><CartProvider><Routes>
+    <Route path="/produkter/:slug" element={<ProductPage />} />
+    <Route path="/egen-print" element={<h2>Offertförfrågan</h2>} />
+  </Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText('Pris på förfrågan')).toBeVisible();
+  expect(screen.getAllByText('Fastställs inför produktion').length).toBeGreaterThanOrEqual(3);
+  expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
+  const link = screen.getByRole('link', { name: 'Begär offert' });
+  expect(link).toHaveAttribute('href', '/egen-print?offert=1&produkt=klicker-cyber-reactor');
+  await user.click(link);
+  expect(screen.getByRole('heading', { name: 'Offertförfrågan' })).toBeVisible();
+});

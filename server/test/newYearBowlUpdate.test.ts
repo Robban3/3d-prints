@@ -1,3 +1,4 @@
+import { clickerUpdateId } from '../src/clickerUpdate.ts';
 import { strict as assert } from 'node:assert';
 import { after, before, it } from 'node:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -37,7 +38,7 @@ const fixture = () => ({
   products: [structuredClone({ ...products[0]!, price: 1234, description: 'Säljarens egen beskrivning som aldrig får ersättas.' })],
   categories: [...categories.filter(c => c.id !== 'nyar'), { id: 'nyar', name: 'Nyår', description: 'Säljarens egen nyårskategori.' }],
   materials: structuredClone(materials), qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, helixUpdateId, 'older-seller-update'],
+  appliedUpdates: [categoryUpdateId, clickerUpdateId, helixUpdateId, 'older-seller-update'],
 });
 
 it('adds exactly one owner-approved item, preserves all pre-existing catalog data and is idempotent', () => {

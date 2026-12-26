@@ -9,6 +9,7 @@ import { identifyProducts } from './articles.ts';
 import { updateShopCategories } from './categoryUpdate.ts';
 import { updateNewYearBowl } from './newYearBowlUpdate.ts';
 import { updateHelix } from './helixUpdate.ts';
+import { updateClickers } from './clickerUpdate.ts';
 
 /**
  * Katalogen var tidigare en konstant som kompilerades in i servern. För att
@@ -107,6 +108,18 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(helixUpdate);
+  }
+  const clickerUpdate = updateClickers(cache!);
+  if (clickerUpdate !== cache) {
+    // Preserve all existing catalog data before adding the ten selected designs.
+    const backup = `${CATALOG_FILE()}.before-klickers-2026-12-26.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(clickerUpdate);
   }
   // Unify older catalog spelling, including catalogs already stored in R2.
   const products = await identifyProducts(cache!.products.map((product) =>

@@ -17,8 +17,9 @@ const forwardedVariables = [
 export class Shop extends DurableObject<Env> {
   private starting: Promise<void> | undefined;
   private initialized = false;
+  private initializedImage: string | undefined;
 
-  private async ready(): Promise<void> {
+  private async ready(targetImage: string): Promise<void> {
     const container = this.ctx.container!;
     const variables: Record<string, string> = { S3_REGION: 'auto', TRUST_PROXY_HOPS: '1' };
     for (const name of forwardedVariables) {
@@ -33,11 +34,11 @@ export class Shop extends DurableObject<Env> {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(variables)));
     const configuration = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     const current = container.running ? await container.inspect() : null;
-    if (current && (current.image !== container.images.shop || current.labels.configuration !== configuration)) {
+    if (current && (current.image !== targetImage || current.labels.configuration !== configuration)) {
       await container.destroy();
     }
     if (!container.running) {
-      container.start({ image: container.images.shop, instance: 'lite', enableInternet: true, env: variables, labels: { configuration } });
+      container.start({ image: targetImage, instance: 'lite', enableInternet: true, env: variables, labels: { configuration } });
     }
     await container.setInactivityTimeout(15 * 60 * 1000);
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -52,10 +53,15 @@ export class Shop extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    // Inspect configuration and probe health on startup, not for every photo/API
-    // request. A stopped container or a new Worker instance must initialize again.
-    if (!this.initialized || !this.ctx.container!.running) {
-      this.starting ??= this.ready().then(() => { this.initialized = true; })
+    // A named image update does not automatically replace running Containers.
+    // Reconcile on image-map changes as well as startup, including when a
+    // previously initialized Durable Object survives a deployment.
+    const targetImage = this.ctx.container!.images.shop;
+    if (!this.initialized || this.initializedImage !== targetImage || !this.ctx.container!.running) {
+      this.starting ??= this.ready(targetImage).then(() => {
+        this.initialized = true;
+        this.initializedImage = targetImage;
+      })
         .finally(() => { this.starting = undefined; });
       await this.starting;
     }

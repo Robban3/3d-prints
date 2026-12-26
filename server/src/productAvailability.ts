@@ -18,17 +18,23 @@ const newYearOrderSlugs = new Set([
   'nyar-artdeco-skal-2027',
 ]);
 export const helixSlug = 'helix-fruktskal';
+export const clickerSlugs = [
+  'klicker-cyber-reactor', 'klicker-drakogat', 'klicker-turbo-piston', 'klicker-samurajen', 'klicker-pixel-ghost',
+  'klicker-kraken', 'klicker-mini-arcade', 'klicker-meteor-core', 'klicker-astro-pod', 'klicker-espresso-shot',
+] as const;
+const clickerOrderSlugs = new Set<string>(clickerSlugs);
 
 type AvailabilityProduct = { category?: string; slug?: string; price?: number };
 
 export function isMadeToOrderProduct(product: AvailabilityProduct): boolean {
   return ((product.category === 'nyar' && typeof product.slug === 'string' && newYearOrderSlugs.has(product.slug))
-    || (product.category === 'kok' && product.slug === helixSlug))
+    || (product.category === 'kok' && product.slug === helixSlug)
+    || (product.category === 'klickers' && typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug)))
     && typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0;
 }
 
 /** Products in these categories otherwise require a custom quote. */
 export function isQuoteOnlyProduct(product: AvailabilityProduct): boolean {
   return product.category === 'specialbestallningar' ||
-    ((product.slug === helixSlug || product.category === 'nyar') && !isMadeToOrderProduct(product));
+    ((product.slug === helixSlug || product.category === 'nyar' || (typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug))) && !isMadeToOrderProduct(product));
 }
