@@ -1,4 +1,4 @@
-import { christmasCategory, christmasPath } from '../lib/christmas';
+import { categoryPath } from '../lib/categoryLanding';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useCart } from '../lib/cart';
@@ -169,7 +169,7 @@ export function Header() {
                       {group.map((category) => (
                         <Link
                           key={category.id}
-                          to={category.id === christmasCategory ? christmasPath : `/produkter?kategori=${category.id}`}
+                          to={categoryPath(category.id)}
                           onClick={() => setShopOpen(false)}
                         >
                           <Icon name={categoryIcons[category.id] ?? 'grid'} size={24} />
@@ -275,7 +275,7 @@ export function Header() {
               {group.entries.map((category) => (
                 <Link
                   key={category.id}
-                  to={category.id === christmasCategory ? christmasPath : `/produkter?kategori=${encodeURIComponent(category.id)}`}
+                  to={categoryPath(category.id)}
                   onClick={() => setMobileOpen(false)}
                 >
                   <Icon name={categoryIcons[category.id] ?? 'grid'} size={21} />

@@ -23,10 +23,10 @@ export function Footer() {
               </li>
               <li><Link to="/fyndhornan">Fyndhörnan</Link></li>
               <li>
-                <Link to="/produkter?kategori=inredning">Hem &amp; inredning</Link>
+                <Link to="/kategori/inredning">Hem &amp; inredning</Link>
               </li>
               <li>
-                <Link to="/produkter?kategori=kontor">Kontor &amp; skrivbord</Link>
+                <Link to="/kategori/kontor">Kontor &amp; skrivbord</Link>
               </li>
               <li>
                 <Link to="/egen-print">Beställ egen print</Link>

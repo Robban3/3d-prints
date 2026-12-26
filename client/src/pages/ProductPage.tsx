@@ -1,4 +1,4 @@
-import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor, helixSlug } from '../lib/productAvailability';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
@@ -28,6 +28,7 @@ export function ProductPage() {
   const shipping = config.data?.shipping;
   const buyActionsRef = useRef<HTMLDivElement>(null);
   const [buyActionsVisible, setBuyActionsVisible] = useState(false);
+  const [galleryId, setGalleryId] = useState<string | null>(null);
   const [color, setColor] = useState('');
   const [sizeId, setSizeId] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -43,6 +44,7 @@ export function ProductPage() {
 
   useEffect(() => {
     if (!product) return;
+    setGalleryId(null);
     setColor(product.colors[0] ?? '');
     setSizeId(product.sizes?.[0]?.id ?? '');
     setQuantity(1);
@@ -87,6 +89,9 @@ export function ProductPage() {
   const articleNumber = product.articles?.find(entry => entry.color === color && (entry.size ?? '') === (size?.id ?? ''))?.articleNumber ?? product.articleNumber;
   const unitPrice = productPrice(product, size?.priceDelta ?? 0).price;
   const image = selectedProductImage(product, color, sizeId);
+  const gallery = product.galleryImages ?? [];
+  const selectedPhoto = gallery.find(photo => photo.id === galleryId) ?? image;
+  const primaryPhotoLabel = product.slug === helixSlug ? 'Studiobild' : 'Huvudbild';
   const dimensions = size?.dimensions ?? product.dimensions;
   const estimate = product.dimensionsEstimated ? 'Ca ' : '';
   const knownDimensions = [
@@ -158,7 +163,15 @@ export function ProductPage() {
         <div className="product-layout product-shopping-layout">
           <div className="stack product-media">
             <div className="product-hero-art">
-              <ProductImage product={{ ...product, image }} priority sizes="(max-width: 900px) 100vw, 50vw" />
+              <ProductImage product={{ ...product, image: selectedPhoto }} priority sizes="(max-width: 900px) 100vw, 50vw" />
+              {image && gallery.length > 0 && <div className="product-gallery" aria-label="Produktbilder">
+                {[{ ...image, label: primaryPhotoLabel }, ...gallery].map((photo, index) => (
+                  <button key={photo.id} type="button" className="product-gallery-choice" aria-pressed={selectedPhoto?.id === photo.id} onClick={() => setGalleryId(index === 0 ? null : photo.id)}>
+                    <ProductImage product={{ ...product, name: '', image: photo }} sizes="88px" />
+                    <span>{photo.label}</span>
+                  </button>
+                ))}
+              </div>}
             </div>
             {image?.fileName.endsWith('-visualisering.webp') && <p className="dim" style={{ fontSize: '.8rem', margin: 0 }}>Illustrativ produktbild. Dekoration och tillbehör ingår bara när det anges i beskrivningen.</p>}
             <div className="panel panel-tight product-specs">
@@ -221,7 +234,7 @@ export function ProductPage() {
                 <div>
                   <strong>{comingSoon ? 'Kommande – kan inte beställas ännu' : quoteOnly ? 'Tillverkas på förfrågan' : !canBuy ? 'Tillfälligt slut' : deliveryNeedsConfirmation ? 'Tillverkas efter bekräftelse' : 'Lagerförd vara: skickas normalt inom 1–3 arbetsdagar'}</strong>
                   {comingSoon ? <p>Leveranstid meddelas vid förfrågan.</p> : (deliveryNeedsConfirmation || !canBuy) ? <p>Vi bekräftar leveranstid {quoteOnly || !canBuy ? 'vid förfrågan' : 'innan produktionen startar'}.{product.category === 'nyar' ? ' Leverans före nyår kan inte garanteras.' : ''}</p> : null}
-                  {showProductionTime && <p>Beräknad maskintid: ca {formatHours(printTimeHours * quantity)} {quantity === 1 ? 'per exemplar' : 'för valt antal'} – inte total leveranstid.</p>}
+                  {showProductionTime && <p>{product.slug === helixSlug ? 'Uppskattad maskintid enligt tillverkaren' : 'Beräknad maskintid'}: ca {formatHours(printTimeHours * quantity)} {quantity === 1 ? 'per exemplar' : 'för valt antal'} – inte total leveranstid.</p>}
                   {!comingSoon && <p className="field-hint">{quoteOnly ? 'Frakt meddelas i offerten. Normalt 1–4 vardagar efter avsändning inom Sverige, beroende på tjänst och postnummer.' : shippingText} Helger och avvikelser kan påverka.</p>}
                 </div>
               </div>
@@ -236,7 +249,7 @@ export function ProductPage() {
             <div className="panel product-purchase" id="produktval" tabIndex={-1}>
               <div className="stack" style={{ gap: 20 }}>
                 {productPrice(product, size?.priceDelta ?? 0).sale && <span className="badge">Fyndhörnan · −{product.discountPercent} %</span>}
-                {madeToOrder && <p className="notice">Produktbilden är en designvisualisering. Slutliga specifikationer bekräftas före produktion.</p>}
+                {madeToOrder && <p className="notice">{product.slug === helixSlug ? 'Produktbild baserad på foto av utskrivet exemplar, med digital studiobakgrund.' : 'Produktbilden är en designvisualisering.'} Slutliga specifikationer bekräftas före produktion.</p>}
                 {personalized && (
                   <div className="ornament-name-field">
                     <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : signature ? 'Namn på namnstället' : 'Namn på ornamentet'}</label>

@@ -61,7 +61,7 @@ describe('design och teman', () => {
     await screen.findByText('Nyår 2027 är nu aktivt för alla besökare.');
     expect(saveAppearance).toHaveBeenCalledWith('test-admin', 'nyar');
     expect(screen.getByRole('heading', { name: /Fira in 2027 med stil/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Utforska nyårskollektionen' })).toHaveAttribute('href','/produkter?kategori=nyar');
+    expect(screen.getByRole('link', { name: 'Utforska nyårskollektionen' })).toHaveAttribute('href','/kategori/nyar');
     expect(screen.getByRole('img', { name: /Designvisualisering av nyårsdukning/ })).toHaveAttribute('src','/images/themes/nyar.webp');
   });
 

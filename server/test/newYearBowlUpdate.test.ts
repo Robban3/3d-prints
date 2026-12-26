@@ -8,6 +8,7 @@ import { materials, qualities } from '../src/data/materials.ts';
 import { categoryUpdateId } from '../src/categoryUpdate.ts';
 import { allProducts, updateProduct, deleteProduct, resetCatalogCache } from '../src/catalog.ts';
 import { updateNewYearBowl, newYearBowlSlug, newYearBowlUpdateId, newYearBowlProductId } from '../src/newYearBowlUpdate.ts';
+import { helixUpdateId } from '../src/helixUpdate.ts';
 import { stockFor, resetStockCache } from '../src/stock.ts';
 import { parseOrderLines } from '../src/validation.ts';
 import type { Product } from '../src/types.ts';
@@ -36,7 +37,7 @@ const fixture = () => ({
   products: [structuredClone({ ...products[0]!, price: 1234, description: 'Säljarens egen beskrivning som aldrig får ersättas.' })],
   categories: [...categories.filter(c => c.id !== 'nyar'), { id: 'nyar', name: 'Nyår', description: 'Säljarens egen nyårskategori.' }],
   materials: structuredClone(materials), qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, 'older-seller-update'],
+  appliedUpdates: [categoryUpdateId, helixUpdateId, 'older-seller-update'],
 });
 
 it('adds exactly one owner-approved item, preserves all pre-existing catalog data and is idempotent', () => {

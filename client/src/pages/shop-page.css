@@ -204,3 +204,122 @@
   .shop-page .shop-filter-actions { margin-left: 0; justify-content: stretch; }
   .shop-page .shop-filter-actions button { flex: 1 1 0; }
 }
+
+/* Each approved category banner is an unmodified image with live HTML copy in
+   its quiet left part. Mobile keeps the same image within the hero (not a
+   detached banner) and reserves a legible copy zone above the imagery. */
+.shop-page .category-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  aspect-ratio: 12 / 5;
+  min-height: 340px;
+  max-height: 660px;
+  margin-inline: max(12px, calc((100% - var(--maxw, 1440px)) / 2));
+  color: #23332d;
+  background: var(--category-hero-color);
+}
+.shop-page .category-hero-dark { color: #fff4e2; }
+.shop-page .category-hero-tall { aspect-ratio: 3 / 2; }
+.shop-page .category-hero-art {
+  position: absolute;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.shop-page .category-hero-tall .category-hero-art { object-position: 50% 58%; }
+.shop-page .category-hero-copy {
+  position: relative;
+  min-width: 0;
+  max-width: 39%;
+  padding: clamp(18px, 3.2vw, 56px);
+  z-index: 1;
+}
+.shop-page .category-hero-tall .category-hero-copy { max-width: 34%; }
+.shop-page .category-hero-crumbs {
+  font-size: .79rem;
+  margin-bottom: 18px;
+  color: inherit;
+}
+.shop-page .category-hero-crumbs a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.shop-page .category-hero-eyebrow {
+  display: block;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.shop-page .category-hero-copy h1 {
+  font-size: clamp(1.7rem, 3.3vw, 3.5rem);
+  line-height: 1.08;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.shop-page .category-hero-copy p {
+  color: inherit;
+  font-size: clamp(.85rem, 1.18vw, 1.02rem);
+  line-height: 1.52;
+  margin: 0 0 20px;
+}
+.shop-page .category-hero-copy .btn {
+  background: #253e34;
+  color: #fff9ee;
+  border-color: #253e34;
+  min-height: 44px;
+  font-size: .84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.shop-page .category-hero-dark .category-hero-copy .btn {
+  background: #f5e8ce;
+  color: #24352e;
+  border-color: #f5e8ce;
+}
+.shop-page .category-hero-copy .btn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.shop-page .category-hero + .section { padding-top: 20px; }
+@media (max-width: 880px) {
+  .shop-page .category-hero {
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    margin-inline: 12px;
+    align-items: start;
+  }
+  .shop-page .category-hero-art {
+    width: 166.7%;
+    height: auto;
+    inset: auto 0 0 auto;
+    max-width: none;
+    object-fit: contain;
+  }
+  .shop-page .category-hero-tall .category-hero-art { width: 135%; }
+  .shop-page .category-hero::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--category-hero-color) 0%, var(--category-hero-color) 30%, transparent 58%);
+  }
+  .shop-page .category-hero-copy,
+  .shop-page .category-hero-tall .category-hero-copy {
+    max-width: min(100%, 520px);
+    padding: 14px 18px 0;
+    margin-bottom: min(64vw, 550px);
+  }
+  .shop-page .category-hero-tall .category-hero-copy { margin-bottom: min(83vw, 650px); }
+  .shop-page .category-hero-crumbs { margin-bottom: 8px; }
+  .shop-page .category-hero-eyebrow { display: none; }
+  .shop-page .category-hero-copy h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); margin-bottom: 8px; }
+  .shop-page .category-hero-copy p { margin-bottom: 10px; max-width: 42ch; }
+  .shop-page .category-hero + .section { padding-top: 10px; }
+}

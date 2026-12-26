@@ -8,6 +8,7 @@ import type { Category, Material, Product, QualityLevel } from './types.ts';
 import { identifyProducts } from './articles.ts';
 import { updateShopCategories } from './categoryUpdate.ts';
 import { updateNewYearBowl } from './newYearBowlUpdate.ts';
+import { updateHelix } from './helixUpdate.ts';
 
 /**
  * Katalogen var tidigare en konstant som kompilerades in i servern. För att
@@ -94,6 +95,18 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(bowlUpdate);
+  }
+  const helixUpdate = updateHelix(cache!);
+  if (helixUpdate !== cache) {
+    // Preserve the live pre-update catalog; add only Helix and the marker.
+    const backup = `${CATALOG_FILE()}.before-helix-fruktskal.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(helixUpdate);
   }
   // Unify older catalog spelling, including catalogs already stored in R2.
   const products = await identifyProducts(cache!.products.map((product) =>
@@ -218,7 +231,13 @@ export async function updateProduct(id: string, patch: Partial<Product>): Promis
       && image.url === `/images/catalog-seed/${image.id}.webp`
       ? { ...patch.image, url: image.url }
       : undefined;
-    const [updated] = await identifyProducts([{ ...original, ...patch, ...(bundledImage ? { image: bundledImage } : {}), id, articleKey: original.articleKey, articleNumber: original.articleNumber, articles: original.articles }]);
+    // Keep the canonical bundled asset URL when the admin form validates an
+    // existing extra photo back into an upload-ID URL.
+    const galleryImages = patch.galleryImages?.map(photo => {
+      const existing = original.galleryImages?.find(entry => entry.id === photo.id);
+      return existing?.url === `/images/catalog-seed/${photo.id}.webp` ? { ...photo, url: existing.url } : photo;
+    });
+    const [updated] = await identifyProducts([{ ...original, ...patch, ...(bundledImage ? { image: bundledImage } : {}), ...(galleryImages !== undefined ? { galleryImages } : {}), id, articleKey: original.articleKey, articleNumber: original.articleNumber, articles: original.articles }]);
     if (!updated) throw new Error('Artikelnumret kunde inte uppdateras.');
     const products = [...data.products];
     products[index] = updated;

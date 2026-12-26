@@ -34,6 +34,7 @@ function openShop(url: string) {
   return render(<MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/produkter" element={<ShopPage />} />
+      <Route path="/kategori/:categorySlug" element={<ShopPage />} />
       <Route path="/julkollektionen" element={<ShopPage christmasLanding />} />
       <Route path="/fyndhornan" element={<ShopPage bargains />} />
     </Routes>
@@ -42,7 +43,7 @@ function openShop(url: string) {
 }
 
 it('visar navigerbara kategorier över filtren och behåller sök, material och sortering', async () => {
-  openShop('/produkter?sok=vas&kategori=inredning');
+  openShop('/kategori/inredning?sok=vas');
   const user = userEvent.setup();
   const nav = await screen.findByRole('navigation', { name: 'Handla efter kategori' });
   const categories = within(nav).getByRole('button', { name: 'Kategorier' });
@@ -57,7 +58,7 @@ it('visar navigerbara kategorier över filtren och behåller sök, material och 
   await user.selectOptions(screen.getByRole('combobox', { name: 'Material' }), 'petg');
   await user.selectOptions(screen.getByRole('combobox', { name: 'Sortering' }), 'price-desc');
   await user.click(within(nav).getByRole('link', { name: 'Halloween' }));
-  expect(screen.getByTestId('location')).toHaveTextContent('/produkter?sok=vas&kategori=halloween');
+  expect(screen.getByTestId('location')).toHaveTextContent('/kategori/halloween?sok=vas');
   expect(categories).toHaveAttribute('aria-expanded', 'false');
   expect(screen.getByRole('searchbox', { name: 'Sök' })).toHaveValue('vas');
   expect(screen.getByRole('combobox', { name: 'Material' })).toHaveValue('petg');
@@ -71,7 +72,7 @@ it('visar navigerbara kategorier över filtren och behåller sök, material och 
 });
 
 it('behåller den kanoniska julrutten och tar bara bort kategorin vid återgång till alla', async () => {
-  openShop('/produkter?kategori=halloween&sok=gran');
+  openShop('/kategori/halloween?sok=gran');
   const user = userEvent.setup();
   const nav = await screen.findByRole('navigation', { name: 'Handla efter kategori' });
   await user.click(within(nav).getByRole('button', { name: 'Kategorier' }));
@@ -106,10 +107,28 @@ it('visar en bildbaserad kategoriöversikt på alla produkter och låter kunden 
   const button = within(nav).getByRole('button', { name: 'Kategorier' });
   expect(button).toHaveAttribute('aria-expanded', 'true');
   const home = await within(nav).findByRole('link', { name: 'Hem & inredning' });
-  expect(home).toHaveAttribute('href', '/produkter?kategori=inredning');
+  expect(home).toHaveAttribute('href', '/kategori/inredning');
   expect(home.querySelector('img')?.getAttribute('alt')).toBe('');
   await user.click(button);
   expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(within(nav).queryByRole('link', { name: 'Hem & inredning' })).not.toBeInTheDocument();
   expect(screen.getByRole('searchbox', { name: 'Sök' })).toBeVisible();
+});
+
+it('visar den godkända herobilden och riktiga HTML-rubriken på kategorirutter och gamla länkar', async () => {
+  const app = openShop('/kategori/inredning');
+  expect(await screen.findByRole('heading', { name: 'Hem & inredning', level: 1 })).toBeVisible();
+  expect(document.querySelector('.category-hero-art')).toHaveAttribute('src', '/images/categories/inredning.webp');
+  expect(await screen.findByText('Inga produkter just nu')).toBeVisible();
+  expect(screen.getByRole('link', { name: /Få prisförslag/ })).toHaveAttribute('href', '/egen-print?offert=1');
+  app.unmount();
+  openShop('/produkter?kategori=inredning');
+  expect(await screen.findByRole('heading', { name: 'Hem & inredning', level: 1 })).toBeVisible();
+  expect(document.querySelector('.category-hero-art')).toHaveAttribute('src', '/images/categories/inredning.webp');
+});
+
+it('visar 404-vyn för en okänd category slug och inte hela sortimentet', async () => {
+  openShop('/kategori/saknas');
+  expect(await screen.findByRole('heading', { name: 'Sidan gick inte att printa' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Filtrera & sortera' })).not.toBeInTheDocument();
 });

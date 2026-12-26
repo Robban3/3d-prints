@@ -49,13 +49,13 @@ it('öppnar mobilmenyn, visar alla centrala länkar och bevarar kategoriadresser
     ['Foto till 3D', '/litofan'],
     ['Fyndhörnan', '/fyndhornan'],
     ['Om oss', '/om-oss'],
-    ['Hem & inredning', '/produkter?kategori=inredning'],
+    ['Hem & inredning', '/kategori/inredning'],
     ['Julkollektionen', '/julkollektionen'],
-    ['Nyår', '/produkter?kategori=nyar'],
+    ['Nyår', '/kategori/nyar'],
   ]) expect(await within(mobile).findByRole('link', { name })).toHaveAttribute('href', href);
   expect(within(mobile).getByRole('link', { name: 'Alla produkter' })).toHaveFocus();
   await user.click(within(mobile).getByRole('link', { name: 'Nyår' }));
-  expect(screen.getByTestId('location')).toHaveTextContent('/produkter?kategori=nyar');
+  expect(screen.getByTestId('location')).toHaveTextContent('/kategori/nyar');
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -105,7 +105,7 @@ it('behåller datorns meny och varukorg', async () => {
   const nav = screen.getByRole('navigation', { name: 'Huvudmeny' });
   const store = within(nav).getByRole('button', { name: 'Butik' });
   await user.click(store);
-  expect(await within(nav).findByRole('link', { name: 'Nyår' })).toHaveAttribute('href', '/produkter?kategori=nyar');
+  expect(await within(nav).findByRole('link', { name: 'Nyår' })).toHaveAttribute('href', '/kategori/nyar');
   await user.keyboard('{Escape}');
   expect(store).toHaveFocus();
   expect(store).toHaveAttribute('aria-expanded', 'false');

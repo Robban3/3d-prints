@@ -12,19 +12,30 @@ const { outputFiles } = await build({
       const base = {
         id: 'vase-1', slug: 'vas', name: 'Vas <Signe> & skål',
         description: 'En vas & en skål', tagline: 'Vas', price: 200,
-        stock: 5, colors: ['vit'], image: { url: '/images/vas.webp' },
+        stock: 5, colors: ['vit'], category: 'inredning', image: { url: '/images/vas.webp' },
       };
       const products = [base,
         { ...base, id: 'large', slug: 'stor', price: 699 },
         { ...base, id: 'sale', slug: 'rea', price: 800, saleReferencePrice: 800, discountPercent: 50 },
-        { ...base, id: 'personal', slug: 'namnornament' },
-        { ...base, id: 'personal-bauble', slug: 'julkula-med-namn' },
+        { ...base, id: 'personal', slug: 'namnornament', category: 'julkollektionen' },
+        { ...base, id: 'personal-bauble', slug: 'julkula-med-namn', category: 'julkollektionen' },
         { ...base, id: 'empty', slug: 'slut', stock: 0 },
         { ...base, id: 'quote-only', slug: 'specialprodukt', category: 'specialbestallningar', price: 1900 },
+        { ...base, id: 'helix-buy', slug: 'helix-fruktskal', category: 'kok', price: 599, stock: 0 },
         { ...base, id: 'nyar-buy', slug: 'nyar-midnight-flaskstall', category: 'nyar', price: 285, stock: 0 },
         { ...base, id: 'nyar-quote', slug: 'nyar-glasunderlagg', category: 'nyar', price: 0, stock: 0 },
-        { ...base, id: 'hidden', slug: 'dold', published: false },
+        { ...base, id: 'hidden', slug: 'dold', category: 'klickers', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
+      ];
+      const categories = [
+        { id:'inredning', name:'Hem & inredning', description:'För hemmet' },
+        { id:'kok', name:'Kök & servering', description:'Kök' },
+        { id:'nyar', name:'Nyår', description:'Fest' },
+        { id:'julkollektionen', name:'Julkollektionen', description:'Jul' },
+        { id:'specialbestallningar', name:'Specialbeställningar', description:'Offert' },
+        { id:'klickers', name:'Klickers', description:'Taktila klickers' },
+        { id:'namnbrickor-skyltar', name:'Namnbrickor & skyltar', description:'Personlig skylt' },
+        { id:'dynamisk', name:'Ny <kategori>', description:'Ny & tom' },
       ];
       export default { fetch(request) {
         return storefrontSeo(request, { fetch: async () => new Response(
@@ -33,7 +44,11 @@ const { outputFiles } = await build({
         }, async catalogRequest => {
           if (request.headers.get('x-catalog-down')) return new Response(null, { status: 503 });
           const path = new URL(catalogRequest.url).pathname;
-          if (path === '/api/products') return Response.json({ products });
+          if (path === '/api/config') return Response.json({categories});
+          if (path === '/api/products') {
+            const category = new URL(catalogRequest.url).searchParams.get('category');
+            return Response.json({ products: category ? products.filter(p=>p.category===category) : products });
+          }
           const product = products.find(p => path === '/api/products/' + p.slug && p.published !== false);
           return product ? Response.json({ product }) : new Response(null, { status: 404 });
         });
@@ -132,4 +147,72 @@ test('unknown products are 404 and unavailable catalog feeds return 503', async 
   for (const path of ['/merchant-feed.xml', '/sitemap.xml']) {
     assert.equal((await get(path, { headers: { 'x-catalog-down': '1' } })).status, 503);
   }
+});
+
+test('legacy category links preserve filters and canonical Christmas route', async () => {
+  for (const [oldPath, expected] of [
+    ['/produkter?kategori=nyar&sok=servett&utm_source=google', '/kategori/nyar?sok=servett&utm_source=google'],
+    ['/produkter?origin=header&kategori=inredning', '/kategori/inredning?origin=header'],
+    ['/produkter?kategori=alla&sok=vas', '/produkter?sok=vas'],
+    ['/kategori/julkollektionen?sok=gran', '/julkollektionen?sok=gran'],
+  ]) {
+    const response = await get(oldPath, { redirect: 'manual' });
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get('location'), 'https://formlabb.se' + expected);
+  }
+  assert.equal((await get('/fyndhornan?kategori=inredning')).status, 200);
+});
+
+test('category pages have unique metadata, exact approved hero references and crawlable content', async () => {
+  const home = await (await get('/kategori/inredning/?utm_source=google')).text();
+  const nyar = await (await get('/kategori/nyar')).text();
+  const jul = await (await get('/julkollektionen')).text();
+  for (const [html, path, asset] of [[home,'/kategori/inredning','inredning'],[nyar,'/kategori/nyar','nyar'],[jul,'/julkollektionen','julkollektionen']]) {
+    assert.ok(html.includes('<link rel="canonical" href="https://formlabb.se' + path + '">'));
+    assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
+    assert.ok(html.includes('<meta property="og:image" content="https://formlabb.se/images/categories/' + asset + '.webp">'));
+    assert.ok(!html.includes('noindex'));
+  }
+  const titles = [home, nyar, jul].map(html => html.match(/<title>(.*?)<\/title>/)[1]);
+  assert.equal(new Set(titles).size, 3);
+  assert.ok(home.includes('<h1>Hem &amp; inredning</h1>'));
+  assert.ok(home.includes('href="/produkter/vas">Vas &lt;Signe&gt; &amp; skål</a>'));
+  assert.ok(!home.includes('href="/produkter/nyar-midnight-flaskstall"'));
+  assert.ok(nyar.includes('href="/produkter/nyar-midnight-flaskstall"'));
+  assert.ok(jul.includes('href="/produkter/julkula-med-namn"'));
+});
+
+test('empty categories remain usable but noindex; unknown routes return 404', async () => {
+  for (const id of ['klickers', 'namnbrickor-skyltar', 'dynamisk']) {
+    const response = await get('/kategori/' + id);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('x-robots-tag'), /noindex/);
+    const html = await response.text();
+    assert.ok(html.includes('<meta name="robots" content="noindex, follow">'));
+    assert.ok(html.includes('Det finns inga produkter i den här kategorin just nu.'));
+    assert.ok(!html.includes('/produkter/dold'));
+  }
+  const response = await get('/kategori/saknas');
+  assert.equal(response.status, 404);
+  assert.match(response.headers.get('x-robots-tag'), /noindex/);
+  assert.equal((await get('/kategori/saknas', { method: 'HEAD' })).status, 404);
+  assert.equal((await get('/kategori/inredning', { headers: { 'x-catalog-down': '1' } })).status, 503);
+});
+
+test('sitemap lists canonical nonempty categories and excludes empty categories', async () => {
+  const sitemap = await (await get('/sitemap.xml')).text();
+  for (const path of ['/kategori/inredning', '/kategori/nyar', '/julkollektionen', '/kategori/specialbestallningar']) {
+    assert.ok(sitemap.includes('<loc>https://formlabb.se' + path + '</loc>'));
+  }
+  for (const path of ['klickers', 'namnbrickor-skyltar', 'dynamisk', 'julkollektionen']) {
+    assert.ok(!sitemap.includes('<loc>https://formlabb.se/kategori/' + path + '</loc>'));
+  }
+});
+
+test('Helix made-to-order is in the sitemap but omits an unverified structured offer and merchant feed item', async () => {
+  assert.equal((await schema('/produkter/helix-fruktskal')).offers, undefined);
+  const feed = await (await get('/merchant-feed.xml')).text();
+  assert.ok(!feed.includes('<g:id>helix-buy</g:id>'));
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.ok(sitemap.includes('https://formlabb.se/produkter/helix-fruktskal'));
 });

@@ -1,4 +1,4 @@
-/** Only the explicitly approved Nyår products may be bought as made-to-order. */
+/** Only explicitly approved products may be bought as made-to-order. */
 const newYearOrderSlugs = new Set([
   'nyar-midnight-flaskstall',
   'nyar-toast-glasstall',
@@ -17,15 +17,18 @@ const newYearOrderSlugs = new Set([
   'nyar-masquerade-fotokit',
   'nyar-artdeco-skal-2027',
 ]);
+export const helixSlug = 'helix-fruktskal';
+
 type AvailabilityProduct = { category?: string; slug?: string; price?: number };
 
 export function isMadeToOrderProduct(product: AvailabilityProduct): boolean {
-  return product.category === 'nyar' && typeof product.slug === 'string'
-    && newYearOrderSlugs.has(product.slug) && typeof product.price === 'number'
-    && Number.isFinite(product.price) && product.price > 0;
+  return ((product.category === 'nyar' && typeof product.slug === 'string' && newYearOrderSlugs.has(product.slug))
+    || (product.category === 'kok' && product.slug === helixSlug))
+    && typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0;
 }
 
 /** Products in these categories otherwise require a custom quote. */
 export function isQuoteOnlyProduct(product: AvailabilityProduct): boolean {
-  return product.category === 'specialbestallningar' || (product.category === 'nyar' && !isMadeToOrderProduct(product));
+  return product.category === 'specialbestallningar' ||
+    ((product.slug === helixSlug || product.category === 'nyar') && !isMadeToOrderProduct(product));
 }

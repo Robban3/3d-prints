@@ -168,7 +168,7 @@ export function parseProductInput(
     errors.category = 'Välj en kategori som finns.';
   }
 
-  const quoteOnly = isQuoteOnlyProduct({ category });
+  const quoteOnly = isQuoteOnlyProduct({ category, slug });
   const priceMissing = raw.price === undefined || raw.price === null ||
     (typeof raw.price === 'string' && !raw.price.trim());
   const price = quoteOnly && priceMissing ? 0 : num(raw.price);
@@ -275,6 +275,20 @@ export function parseProductInput(
     combinations.add(key);
     variantImages.push({ color, ...(size ? { size } : {}), image: { id, url: `/api/uploads/${id}`, fileName: text(picture.fileName).slice(0, 200) || 'variantbild' } });
   }
+  const galleryImages: NonNullable<Product['galleryImages']> = [];
+  if (raw.galleryImages !== undefined && (!Array.isArray(raw.galleryImages) || raw.galleryImages.length > 12)) errors.galleryImages = 'Välj högst tolv extra produktbilder.';
+  const galleryIds = new Set(imageId ? [imageId] : []);
+  for (const [index, entry] of (Array.isArray(raw.galleryImages) ? raw.galleryImages.slice(0, 12) : []).entries()) {
+    const picture = asRecord(entry);
+    const id = text(picture.id);
+    const label = text(picture.label).slice(0, 100);
+    if (!/^[0-9a-f]{32}$/.test(id) || !label || galleryIds.has(id)) {
+      errors[`galleryImages.${index}`] = 'Välj en unik, giltig produktbild och ange en bildtext.';
+      continue;
+    }
+    galleryIds.add(id);
+    galleryImages.push({ id, label, url: `/api/uploads/${id}`, fileName: text(picture.fileName).slice(0, 200) || 'produktbild' });
+  }
   const shape = text(art.shape);
   const tone = text(art.tone);
   if (!ART_SHAPES.includes(shape as ArtShape)) errors['art.shape'] = 'Välj en form som finns.';
@@ -316,6 +330,7 @@ export function parseProductInput(
     productionNote: text(raw.productionNote).slice(0, 700),
     ...(image ? { image } : {}),
     ...(Object.hasOwn(raw, 'variantImages') ? { variantImages } : {}),
+    ...(Object.hasOwn(raw, 'galleryImages') ? { galleryImages } : {}),
     art: { shape: shape as ArtShape, tone: tone as ArtTone },
   };
 }

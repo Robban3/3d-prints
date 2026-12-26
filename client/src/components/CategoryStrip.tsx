@@ -4,10 +4,10 @@ import type { IconName } from './Icon';
 
 const entries: Array<{ to: string; icon: IconName; title: string; text: string }> = [
   { to: '/produkter', icon: 'grid', title: 'Alla produkter', text: 'Visa alla' },
-  { to: '/produkter?kategori=inredning', icon: 'home', title: 'Hem', text: 'Inredning & prylar' },
-  { to: '/produkter?kategori=kontor', icon: 'desk', title: 'Desk', text: 'Kontor & organisering' },
-  { to: '/produkter?kategori=prylar', icon: 'hobby', title: 'Hobby', text: 'Modeller & tillbehör' },
-  { to: '/produkter?kategori=kok', icon: 'gear', title: 'Kök', text: 'Funktionella delar' },
+  { to: '/kategori/inredning', icon: 'home', title: 'Hem', text: 'Inredning & prylar' },
+  { to: '/kategori/kontor', icon: 'desk', title: 'Desk', text: 'Kontor & organisering' },
+  { to: '/kategori/prylar', icon: 'hobby', title: 'Hobby', text: 'Modeller & tillbehör' },
+  { to: '/kategori/kok', icon: 'gear', title: 'Kök', text: 'Funktionella delar' },
   { to: '/egen-print', icon: 'sparkle', title: 'Special', text: 'Unika designer' },
 ];
 

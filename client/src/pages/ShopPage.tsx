@@ -1,17 +1,19 @@
-import { ResponsiveImage } from '../components/ResponsiveImage';
 import { useId, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { ProductCard } from '../components/ProductCard';
 import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { PageHeader } from '../components/PageHeader';
 import { ShopCategories } from '../components/ShopCategories';
+import { CategoryHero } from '../components/CategoryHero';
+import { NotFoundPage } from './NotFoundPage';
+import { categoryPath } from '../lib/categoryLanding';
 import { Icon } from '../components/Icon';
 import './shop-page.css';
 import type { Product } from '../types';
 import { isQuoteOnlyProduct } from '../lib/productAvailability';
 import { productPrice } from '../lib/productPrice';
-import { christmasCategory, christmasImage, christmasIntro, christmasPath } from '../lib/christmas';
+import { christmasCategory } from '../lib/christmas';
 
 type SortId = 'popular' | 'price-asc' | 'price-desc' | 'name';
 
@@ -40,9 +42,8 @@ const sortLabels: Array<{ id: SortId; label: string }> = [
 
 export function ShopPage({ bargains = false, christmasLanding = false }: { bargains?: boolean; christmasLanding?: boolean }) {
   const [params, setParams] = useSearchParams();
-  const category = christmasLanding ? christmasCategory : (params.get('kategori') ?? 'alla');
-  const christmas = !bargains && category === christmasCategory;
-  const halloween = !bargains && category === 'halloween';
+  const { categorySlug } = useParams<{ categorySlug: string }>();
+  const category = christmasLanding ? christmasCategory : (categorySlug ?? params.get('kategori') ?? 'alla');
   // Sökningen bor i URL:en, så att headerns sökruta och delade länkar slår
   // igenom även när butiken redan är öppen.
   const search = params.get('sok') ?? '';
@@ -79,12 +80,9 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   }
 
   function categoryLink(id: string) {
-    const next = categoryParams(id);
-    if (id === christmasCategory) {
-      next.delete('kategori');
-      return { pathname: christmasPath, search: next.toString() };
-    }
-    return { pathname: '/produkter', search: next.toString() };
+    const next = new URLSearchParams(params);
+    next.delete('kategori');
+    return { pathname: categoryPath(id), search: next.toString() };
   }
 
   function setSearch(term: string) {
@@ -101,33 +99,32 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
 
   const activeFilters = Number(material !== 'alla') + Number(sort !== 'popular') + Number(bargains && category !== 'alla');
   const activeMaterial = materials.find(entry => entry.id === material)?.name;
+  if (categorySlug === 'alla' || categorySlug === christmasCategory) {
+    const next = new URLSearchParams(params);
+    next.delete('kategori');
+    return <Navigate to={{ pathname: categoryPath(categorySlug), search: next.toString() }} replace />;
+  }
+  if (!bargains && category !== 'alla' && config.loading && !config.data) {
+    return <div className="container route-loading" role="status">Laddar kategorin…</div>;
+  }
+  if (!bargains && category !== 'alla' && !active) {
+    return config.error ? <div className="container section"><p className="notice notice-error" role="alert">Kunde inte hämta kategorin. Ladda om sidan och försök igen.</p></div> : <NotFoundPage />;
+  }
+  const emptyCategory = !bargains && Boolean(active) && !loading && !error && data?.total === 0;
   return (
     <div className="shop-page">
-      {christmas ? <section className="collection-banner" aria-label="Julkollektionen">
-        <a href="#collection-products" aria-label="Upptäck julkollektionen – visa produkterna"><ResponsiveImage src={christmasImage} alt="En jul med personlig prägel – gröna och vinröda julkulor, benvita granar, stjärna och ett personligt namnornament" width="1357" height="762" /></a>
-        <div className="collection-banner-mobile"><h1>En jul med personlig prägel</h1><p>3D-printat julpynt och personliga presenter.</p><a className="btn" href="#collection-products">Upptäck julkollektionen</a></div>
-        <h1 className="sr-only collection-banner-desktop-title">Julkollektionen</h1>
-      </section> : halloween ? <section className="container halloween-collection-banner" aria-label="Halloweenkollektionen">
-        <div className="halloween-collection-copy">
-          <span className="eyebrow">Halloween hos Formlabb</span>
-          <h1>Lite kusligare.<br />Mycket mer du.</h1>
-          <p>3D-printade detaljer för höstens mysigaste och kusligaste stunder.</p>
-          <a className="btn" href="#collection-products">Upptäck Halloween <span aria-hidden="true">→</span></a>
-        </div>
-        <ResponsiveImage src="/images/campaign/halloween-collection.webp" alt="Orange pumpa, benvitt spöke och mörka fladdermöss i ett varmt Halloween-stilleben" width="1536" height="1024" />
-      </section> : <PageHeader
-        eyebrow="Butik"
-        title={bargains ? 'Fyndhörnan' : active ? active.name : 'Alla produkter'}
-        text={
-          bargains ? 'Utvalda produkter till lägre pris. Hitta en favorit bland våra aktuella fynd.' : active
-            ? active.description
-            : 'Upptäck våra produkter, designade och 3D-printade i vår egen verkstad.'
-        }
-        crumbs={active ? [{ to: '/produkter', label: 'Produkter' }] : undefined}
-      />}
-      <section className={`section${christmas || halloween ? ' christmas-products' : ''}`} id="collection-products">
+      {!bargains && active
+        ? <CategoryHero category={active} empty={emptyCategory} />
+        : <PageHeader
+            eyebrow="Butik"
+            title={bargains ? 'Fyndhörnan' : 'Alla produkter'}
+            text={bargains
+              ? 'Utvalda produkter till lägre pris. Hitta en favorit bland våra aktuella fynd.'
+              : 'Upptäck våra produkter, designade och 3D-printade i vår egen verkstad.'}
+            crumbs={active ? [{ to: '/produkter', label: 'Produkter' }] : undefined}
+          />}
+      <section className="section" id="collection-products">
         <div className="container">
-          {christmas && <p>{christmasIntro}</p>}
           {!bargains && <ShopCategories
             category={category}
             choices={categoryChoices}
@@ -228,9 +225,9 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
             </div>
           ) : visible.length === 0 ? (
             <div className="panel center">
-              <h3>{bargains && !search && category === 'alla' && material === 'alla' ? 'Nya fynd är på väg' : 'Inga träffar'}</h3>
+              <h3>{bargains && !search && category === 'alla' && material === 'alla' ? 'Nya fynd är på väg' : emptyCategory ? 'Inga produkter just nu' : 'Inga träffar'}</h3>
               <p className="muted">
-                {bargains && !search && category === 'alla' && material === 'alla' ? 'Just nu har vi inga aktiva erbjudanden. Titta gärna in igen snart.' : `Vi hittade inga produkter som matchar dina val. Prova ett annat ord eller filter.`}
+                {bargains && !search && category === 'alla' && material === 'alla' ? 'Just nu har vi inga aktiva erbjudanden. Titta gärna in igen snart.' : emptyCategory ? 'Det finns inga produkter i den här kategorin just nu. Du kan be om ett prisförslag eller välja en annan kategori.' : 'Vi hittade inga produkter som matchar dina val. Prova ett annat ord eller filter.'}
               </p>
             </div>
           ) : (

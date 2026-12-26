@@ -45,6 +45,7 @@ function toDraft(product: Product): ProductDraft {
     art: { ...product.art },
     ...(product.image ? { image: { ...product.image } } : {}),
     variantImages: product.variantImages?.map(variant => ({ ...variant, image: { ...variant.image } })),
+    ...(product.galleryImages ? { galleryImages: product.galleryImages.map(photo => ({ ...photo })) } : {}),
   };
 }
 

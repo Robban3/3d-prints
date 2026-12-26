@@ -36,6 +36,7 @@ export function App() {
           <Route path="/" element={<HomePage />} />
           <Route path={christmasPath} element={<ShopPage christmasLanding />} />
           <Route path="/produkter" element={<ShopPage />} />
+          <Route path="/kategori/:categorySlug" element={<ShopPage />} />
           <Route path="/fyndhornan" element={<ShopPage bargains />} />
           <Route path="/produkter/spiral-vas" element={<Navigate to="/produkter/vas-nexo" replace />} />
           <Route path="/produkter/:slug" element={<ProductPage />} />

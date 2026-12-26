@@ -95,7 +95,7 @@ afterEach(async () => {
 describe('katalogen', () => {
   it('sås från det ursprungliga sortimentet', async () => {
     const products = await allProducts();
-    assert.equal(products.length, 14);
+    assert.equal(products.length, 15);
     assert.equal((await allCategories()).length, 10);
   });
 
@@ -129,7 +129,7 @@ describe('skapa produkt', () => {
   it('lägger till produkten och ger den ett id', async () => {
     const created = await createProduct(parseProductInput(validInput(), options));
     assert.match(created.id, /^p-\d{3}$/);
-    assert.equal((await allProducts()).length, 15);
+    assert.equal((await allProducts()).length, 16);
     assert.equal((await findProduct(created.id))?.name, 'Testprodukt');
   });
 
@@ -183,12 +183,12 @@ describe('ändra produkt', () => {
 describe('publicering', () => {
   it('döljer opublicerade produkter för kunderna men inte i admin', async () => {
     await updateProduct('p-001', { published: false });
-    assert.equal((await publishedProducts()).length, 13);
-    assert.equal((await allProducts()).length, 14);
+    assert.equal((await publishedProducts()).length, 14);
+    assert.equal((await allProducts()).length, 15);
   });
 
   it('räknar produkter utan flagga som publicerade', async () => {
-    assert.equal((await publishedProducts()).length, 14);
+    assert.equal((await publishedProducts()).length, 15);
   });
 });
 
@@ -196,7 +196,7 @@ describe('ta bort produkt', () => {
   it('plockar ut produkten ur katalogen', async () => {
     const removed = await deleteProduct('p-001');
     assert.equal(removed.id, 'p-001');
-    assert.equal((await allProducts()).length, 13);
+    assert.equal((await allProducts()).length, 14);
     assert.equal(await findProduct('p-001'), undefined);
   });
 

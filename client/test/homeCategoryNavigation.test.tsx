@@ -13,8 +13,8 @@ vi.mock('../src/lib/api', async (original) => ({
 }));
 
 function Destination() {
-  const { search } = useLocation();
-  return <h1>{search}</h1>;
+  const { pathname, search } = useLocation();
+  return <h1>{pathname}{search}</h1>;
 }
 
 it('visar fyra kategorier direkt efter kampanjen och öppnar vald kategori', async () => {
@@ -24,6 +24,7 @@ it('visar fyra kategorier direkt efter kampanjen och öppnar vald kategori', asy
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/produkter" element={<Destination />} />
+          <Route path="/kategori/:categorySlug" element={<Destination />} />
         </Routes>
       </AppearanceProvider>
     </MemoryRouter>,
@@ -37,5 +38,5 @@ it('visar fyra kategorier direkt efter kampanjen och öppnar vald kategori', asy
   expect(within(nav).getAllByRole('link')).toHaveLength(4);
   expect(within(section).getByRole('link', { name: 'Alla kategorier' })).toHaveAttribute('href', '/produkter');
   await userEvent.click(within(nav).getByRole('link', { name: 'Kök & servering' }));
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('?kategori=kok');
+  expect(await screen.findByRole('heading', { level: 1, name: '/kategori/kok' })).toBeVisible();
 });

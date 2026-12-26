@@ -63,6 +63,8 @@ export interface Product {
   /** Uppladdad produktbild. Visas i stället för den ritade illustrationen. */
   image?: { id: string; url: string; fileName: string };
   variantImages?: Array<{ color: string; size?: string; image: { id: string; url: string; fileName: string } }>;
+  /** Optional additional product photos; the primary image remains the default. */
+  galleryImages?: Array<{ label: string; id: string; url: string; fileName: string }>;
 }
 
 export type ArtShape =

@@ -162,3 +162,32 @@
   .product-shopping-layout .product-details { gap: 14px !important; }
   .product-shopping-layout .product-purchase > .stack { gap: 14px !important; }
 }
+
+/* Alternate photographs are separate from product variants. */
+.product-gallery {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.product-gallery-choice {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  flex: 0 0 92px;
+  min-height: 92px;
+  padding: 5px;
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: .75rem;
+}
+.product-gallery-choice[aria-pressed="true"] { border-color: var(--accent-strong); }
+.product-shopping-layout .product-hero-art .product-gallery-choice img {
+  width: 76px;
+  height: 66px;
+  object-fit: contain;
+}

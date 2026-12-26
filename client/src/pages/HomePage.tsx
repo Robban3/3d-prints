@@ -52,7 +52,7 @@ export function HomePage() {
         </div>
         <nav className="home-category-grid" aria-labelledby="home-category-heading">
           {shopShortcuts.map(({ id, label, icon }) => (
-            <Link key={id} to={`/produkter?kategori=${id}`}>
+            <Link key={id} to={`/kategori/${id}`}>
               <Icon name={icon} size={22} />
               <span>{label}</span>
             </Link>
@@ -64,7 +64,7 @@ export function HomePage() {
           <div className="collection-heading">
             <h2 id="featured-heading">{theme === 'nordic' ? 'Utvalt för dig' : design.collection}</h2>
             <span className="collection-rule" aria-hidden="true" />
-            <Link className="link-arrow" to={theme === 'nyar' ? '/produkter?kategori=nyar' : '/produkter'}>
+            <Link className="link-arrow" to={theme === 'nyar' ? '/kategori/nyar' : '/produkter'}>
               {theme === 'nyar' ? 'Visa hela nyårskollektionen' : 'Visa alla produkter'}
               <Icon name="arrowRight" size={16} />
             </Link>

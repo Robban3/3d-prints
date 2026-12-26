@@ -1,11 +1,10 @@
-import type { Product } from '../client/src/types';
+import type { Category, Product } from '../client/src/types';
 import { selectedProductImage } from '../client/src/lib/productImage';
 import { productPrice } from '../client/src/lib/productPrice';
 import { isQuoteOnlyProduct, isMadeToOrderProduct } from '../server/src/productAvailability';
 import { shippingFor } from '../server/src/shipping';
-import {
-  christmasCategory, christmasDescription, christmasImage, christmasIntro, christmasPath, christmasTitle,
-} from '../client/src/lib/christmas';
+import { christmasCategory, christmasPath } from '../client/src/lib/christmas';
+import { categoryLanding, categoryPath } from '../client/src/lib/categoryLanding';
 
 const origin = 'https://formlabb.se';
 const productPath = (slug: string) => '/produkter/' + encodeURIComponent(slug);
@@ -98,16 +97,31 @@ export async function storefrontSeo(
     if (pathname === '/merchant-feed.xml') {
       return new Response(merchantFeed(products), { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
     }
-    const paths = [...Object.keys(pages), christmasPath,
-      ...products.filter(product => product.published !== false).map(product => productPath(product.slug))];
+    const config = await fetchCatalog(new Request(new URL('/api/config', url)));
+    if (!config.ok) return new Response(null, { status: 503 });
+    const { categories } = await config.json<{ categories: Category[] }>();
+    const published = products.filter(product => product.published !== false);
+    const populated = new Set(published.map(product => product.category));
+    const paths = [...Object.keys(pages),
+      ...categories.filter(category => category.id !== 'alla' && populated.has(category.id)).map(category => categoryPath(category.id)),
+      ...published.map(product => productPath(product.slug))];
     return new Response('<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
       [...new Set(paths)].map(path => '<url><loc>' + escapeMarkup(absolute(path)) + '</loc></url>').join('') +
       '</urlset>', { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
   }
 
-  if (pathname.replace(/\/$/, '') === '/produkter' && url.searchParams.get('kategori') === christmasCategory) {
-    url.pathname = christmasPath;
+  if (pathname.replace(/\/$/, '') === '/produkter' && url.searchParams.has('kategori')) {
+    const category = url.searchParams.get('kategori') || 'alla';
+    if (!/^[a-z0-9-]+$/.test(category)) return new Response('Kategorin hittades inte', { status: 404, headers: { 'X-Robots-Tag': 'noindex, follow' } });
+    url.pathname = categoryPath(category);
+    url.searchParams.delete('kategori');
+    return Response.redirect(url.href, 301);
+  }
+
+  const categoryMatch = /^\/kategori\/([a-z0-9-]+)\/?$/i.exec(pathname);
+  if (categoryMatch && (categoryMatch[1] === christmasCategory || categoryMatch[1] === 'alla')) {
+    url.pathname = categoryPath(categoryMatch[1]!);
     url.searchParams.delete('kategori');
     return Response.redirect(url.href, 301);
   }
@@ -118,14 +132,43 @@ export async function storefrontSeo(
   }
 
   const html = await assets.fetch(request);
-  if (!html.ok || !html.headers.get('Content-Type')?.includes('text/html') || request.method === 'HEAD') return html;
-  if (pathname === christmasPath || pathname === christmasPath + '/') {
-    return decorate(christmasTitle, christmasDescription, christmasPath, christmasImage)
+  if (!html.ok || !html.headers.get('Content-Type')?.includes('text/html')) return html;
+  const isCategory = pathname === christmasPath || pathname === christmasPath + '/' || pathname.toLowerCase().startsWith('/kategori/');
+  if (isCategory) {
+    // Resolve against the live category configuration, not against a hardcoded
+    // marketing list: an admin may add, rename or remove categories.
+    const categoryId = pathname === christmasPath || pathname === christmasPath + '/' ? christmasCategory : categoryMatch?.[1];
+    if (!categoryId) return notFound(html);
+    const config = await fetchCatalog(new Request(new URL('/api/config', url)));
+    if (!config.ok) return temporarilyUnavailable(html);
+    const { categories } = await config.json<{ categories: Category[] }>();
+    const category = categories.find(entry => entry.id === categoryId);
+    if (!category) return notFound(html);
+    const productUrl = new URL('/api/products', url);
+    productUrl.searchParams.set('category', categoryId);
+    const catalog = await fetchCatalog(new Request(productUrl));
+    if (!catalog.ok) return temporarilyUnavailable(html);
+    const { products } = await catalog.json<{ products: Product[] }>();
+    const published = products.filter(product => product.published !== false && product.category === categoryId);
+    const landing = categoryLanding(category);
+    const path = categoryPath(categoryId);
+    const robots = published.length ? undefined : 'noindex, follow';
+    if (request.method === 'HEAD') return withRobots(new Response(null, { headers: html.headers }), robots);
+    // Useful, crawlable category content in the raw HTML. React replaces it
+    // with the same category heading/intro, hero, filters and product cards.
+    const list = published.length ? '<h2>Produkter</h2><ul>' + published.map(product =>
+      '<li><a href="' + escapeMarkup(productPath(product.slug)) + '">' + escapeMarkup(product.name) + '</a></li>').join('') + '</ul>'
+      : '<p>Det finns inga produkter i den här kategorin just nu.</p><a href="/egen-print?offert=1">Få prisförslag</a>';
+    const categoryLinks = '<nav aria-label="Handla efter kategori"><ul>' + categories
+      .filter(entry => entry.id !== 'alla' && entry.id !== categoryId)
+      .map(entry => '<li><a href="' + escapeMarkup(categoryPath(entry.id)) + '">' + escapeMarkup(entry.name) + '</a></li>').join('') + '</ul></nav>';
+    return withRobots(decorate(landing.title, landing.description, path, landing.image, undefined, robots)
       .on('#root', { element(element) {
-        element.setInnerContent('<h1>Julkollektionen</h1><p>' + escapeMarkup(christmasIntro) + '</p>', { html: true });
-      } }).transform(html);
+        element.setInnerContent('<h1>' + escapeMarkup(category.name) + '</h1><p>' + escapeMarkup(landing.intro) + '</p>' + list + categoryLinks, { html: true });
+      } }).transform(html), robots);
   }
 
+  if (request.method === 'HEAD') return html;
   const match = /^\/produkter\/([a-z0-9-]+)\/?$/i.exec(pathname);
   if (!match) {
     const path = pathname.replace(/\/$/, '') || '/';
@@ -152,8 +195,25 @@ export async function storefrontSeo(
   return decorate(product.name + ' | Formlabb', description, path, image, markup || undefined).transform(html);
 }
 
+function withRobots(response: Response, robots?: string) {
+  if (!robots) return response;
+  const headers = new Headers(response.headers);
+  headers.set('X-Robots-Tag', robots);
+  return new Response(response.body, { status: response.status, headers });
+}
+
+function notFound(html: Response) {
+  return withRobots(new Response(html.body, { status: 404, headers: html.headers }), 'noindex, follow');
+}
+
+function temporarilyUnavailable(html: Response) {
+  const headers = new Headers(html.headers);
+  headers.set('Retry-After', '60');
+  return new Response(html.body, { status: 503, headers });
+}
+
 function decorate(
-  title: string, description: string, path: string, image?: string, schema?: object,
+  title: string, description: string, path: string, image?: string, schema?: object, robots?: string,
 ) {
   const canonical = escapeMarkup(absolute(path));
   return new HTMLRewriter()
@@ -165,6 +225,7 @@ function decorate(
         '<meta property="og:url" content="' + canonical + '">' +
         '<meta property="og:title" content="' + escapeMarkup(title) + '">' +
         '<meta property="og:description" content="' + escapeMarkup(description) + '">' +
+        (robots ? '<meta name="robots" content="' + escapeMarkup(robots) + '">' : '') +
         (image ? '<meta property="og:image" content="' + escapeMarkup(absolute(image)) + '">' : '') +
         (schema ? '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>' : ''),
         { html: true },

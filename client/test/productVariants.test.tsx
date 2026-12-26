@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ProductPage } from '../src/pages/ProductPage';
+import { ProductCard } from '../src/components/ProductCard';
 import { CartProvider, useCart } from '../src/lib/cart';
 import { fetchProduct } from '../src/lib/api';
 import type { Product } from '../src/types';
@@ -191,4 +192,72 @@ it('visar preliminär maskintid före köp utan att utlova leverans innan nyår'
   expect(screen.queryByText(/skickas normalt inom 1–3 arbetsdagar/)).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Öka antal' }));
   expect(screen.getByText(/Beräknad maskintid: ca 19 h för valt antal/)).toBeVisible();
+});
+
+it('visar Helix i Kök med pris på förfrågan, inga uppdiktade mått och utan köpknapp', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'helix-fruktskal', name: 'Helix – dekorationsskål', category: 'kok', price: 0, stock: 0,
+      specificationsPending: true, printTimeHours: 0, weightGrams: 0, dimensions: { width: 0, depth: 0, height: 0 },
+      sizes: undefined, colors: ['Svart / guld'], image: undefined, variantImages: undefined },
+    related: [],
+  });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/helix-fruktskal']}><CartProvider><Routes>
+    <Route path="/produkter/:slug" element={<ProductPage />} />
+    <Route path="/egen-print" element={<h2>Offertförfrågan</h2>} />
+  </Routes></CartProvider></MemoryRouter>);
+  expect(await screen.findByText('Pris på förfrågan')).toBeVisible();
+  expect(screen.getAllByText('Fastställs inför produktion').length).toBeGreaterThanOrEqual(3);
+  expect(screen.queryByText(/^0\s*kr$/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /köp nu|lägg i varukorg/i })).not.toBeInTheDocument();
+  const link = screen.getByRole('link', { name: 'Begär offert' });
+  expect(link).toHaveAttribute('href', '/egen-print?offert=1&produkt=helix-fruktskal');
+  await user.click(link);
+  expect(screen.getByRole('heading', { name: 'Offertförfrågan' })).toBeVisible();
+});
+
+it('säljer Helix för 599 kr utan lager och visar ungefärlig printtid och fotokontext', async () => {
+  window.localStorage.clear();
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...product, slug: 'helix-fruktskal', name: 'Helix – dekorationsskål i svart och guld', category: 'kok', price: 599, stock: 0,
+      specificationsPending: true, productionEstimated: true, productionNote: 'Cirka tre dygn enligt tillverkaren.',
+      printTimeHours: 72, weightGrams: 0, dimensions: { width: 0, depth: 0, height: 0 },
+      sizes: undefined, colors: ['Svart / guld'], image: { id: 'studio', url: '/studio.webp', fileName: 'studio.webp' }, variantImages: undefined,
+      galleryImages: [{ id: 'original', url: '/original.webp', fileName: 'original.webp', label: 'Originalfoto' }] },
+    related: [],
+  });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/helix-fruktskal']}><CartProvider><Routes>
+    <Route path="/produkter/:slug" element={<ProductPage />} />
+    <Route path="/varukorg" element={<h2>Varukorg</h2>} />
+  </Routes><CartProof /></CartProvider></MemoryRouter>);
+  expect(await screen.findByText(/Uppskattad maskintid enligt tillverkaren: ca 3 d per exemplar/)).toBeVisible();
+  expect(screen.getByText('Beställningsvara')).toBeVisible();
+  expect(screen.getAllByText('Fastställs inför produktion').length).toBeGreaterThanOrEqual(3);
+  expect(screen.getByText(/foto av utskrivet exemplar/)).toBeVisible();
+  expect(screen.getByRole('img', { name: 'Helix – dekorationsskål i svart och guld' })).toHaveAttribute('src', '/studio.webp');
+  const studio = screen.getByRole('button', { name: 'Studiobild' });
+  const original = screen.getByRole('button', { name: 'Originalfoto' });
+  expect(studio).toHaveAttribute('aria-pressed', 'true');
+  await user.click(original);
+  expect(original).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('img', { name: 'Helix – dekorationsskål i svart och guld' })).toHaveAttribute('src', '/original.webp');
+  await user.click(studio);
+  expect(screen.getByRole('img', { name: 'Helix – dekorationsskål i svart och guld' })).toHaveAttribute('src', '/studio.webp');
+  await user.click(original);
+  expect(screen.queryByText(/skickas normalt inom 1–3 arbetsdagar/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/^0\s*kr$/)).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Köp nu' }));
+  expect(screen.getByRole('heading', { name: 'Varukorg' })).toBeVisible();
+  expect(JSON.parse(screen.getByTestId('cart-proof').textContent!)).toEqual([expect.objectContaining({ slug: 'helix-fruktskal', unitPrice: 599, madeToOrder: true, quantity: 1, image: expect.objectContaining({ id: 'studio' }) })]);
+});
+
+it('visar den primära studiobilden på produktkortet även när originalfoto finns i galleriet', () => {
+  const helix = { ...product, slug: 'helix-fruktskal', name: 'Helix', category: 'kok', price: 599, stock: 0,
+    sizes: undefined, colors: ['Svart / guld'], image: { id: 'studio', url: '/studio.webp', fileName: 'studio.webp' },
+    variantImages: undefined, galleryImages: [{ id: 'original', url: '/original.webp', fileName: 'original.webp', label: 'Originalfoto' }] };
+  const rendered = render(<MemoryRouter><CartProvider><ProductCard product={helix} /></CartProvider></MemoryRouter>);
+  expect(rendered.container.querySelector('.product-card img')).toHaveAttribute('src', '/studio.webp');
+  expect(rendered.container.querySelectorAll('.product-card img')).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Köp nu' })).toBeEnabled();
 });
