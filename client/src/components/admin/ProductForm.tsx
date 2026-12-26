@@ -242,7 +242,7 @@ export function ProductForm({
               >
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.name}
+                    {category.parentId ? `${categories.find(parent => parent.id === category.parentId)?.name ?? category.parentId} › ` : ""}{category.name}
                   </option>
                 ))}
               </select>

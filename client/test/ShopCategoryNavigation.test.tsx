@@ -11,6 +11,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchConfig).mockResolvedValue({
     categories: [
+      { id: 'skyltar', name: 'Skyltar', description: 'Skyltar' },
+      { id: 'namnbrickor-skyltar', name: 'Namnskyltar', description: 'Namnskyltar', parentId: 'skyltar' },
+      { id: 'ovriga-skyltar', name: 'Övriga skyltar', description: 'Övriga skyltar', parentId: 'skyltar' },
       { id: 'inredning', name: 'Hem & inredning', description: 'För hemmet' },
       { id: 'julkollektionen', name: 'Julkollektionen', description: 'För julen' },
       { id: 'halloween', name: 'Halloween', description: 'För Halloween' },
@@ -131,4 +134,24 @@ it('visar 404-vyn för en okänd category slug och inte hela sortimentet', async
   openShop('/kategori/saknas');
   expect(await screen.findByRole('heading', { name: 'Sidan gick inte att printa' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Filtrera & sortera' })).not.toBeInTheDocument();
+});
+
+
+it('visar Skyltar som huvudkategori, båda underkategorierna samt designer och behåller sökningen', async () => {
+  openShop('/kategori/skyltar?sok=namn');
+  const user = userEvent.setup();
+  expect(await screen.findByRole('heading', { name: 'Skyltar', level: 1 })).toBeVisible();
+  expect(screen.getByRole('link', {name:'Designa din egen skylt'})).toHaveAttribute('href','/designa-skylt');
+  const family = screen.getByRole('navigation', { name: 'Skyltar – underkategorier' });
+  expect(within(family).getByRole('link', { name:'Alla skyltar' })).toHaveAttribute('aria-current', 'page');
+  expect(within(family).getByRole('link', { name:'Övriga skyltar' })).toHaveAttribute('href', '/kategori/ovriga-skyltar?sok=namn');
+  await user.click(within(family).getByRole('link', { name:'Namnskyltar' }));
+  expect(await screen.findByRole('heading',{name:'Namnskyltar',level:1})).toBeVisible();
+  expect(screen.getByRole('searchbox',{name:'Sök'})).toHaveValue('namn');
+  expect(within(screen.getByRole('navigation',{name:'Brödsmulor'})).getByRole('link',{name:'Skyltar'})).toHaveAttribute('href','/kategori/skyltar');
+  expect(fetchProducts).toHaveBeenLastCalledWith({category:'namnbrickor-skyltar'});
+  expect(screen.getByRole('link',{name:'Designa din egen skylt'})).toHaveAttribute('href','/designa-skylt');
+  await user.click(screen.getByRole('button',{name:'Kategorier'}));
+  const nested = screen.getByRole('list',{name:'Underkategorier till Skyltar'});
+  expect(within(nested).getByRole('link',{name:'Namnskyltar'})).toHaveAttribute('aria-current','page');
 });

@@ -71,13 +71,28 @@ const landings: Record<string, LandingCopy> = {
     title: '3D-printade klickers & taktila fidgetprylar | Formlabb',
     description: 'Kategorin för klickers och taktila fidgetprylar. Kontakta Formlabb för en egen design om du inte hittar det du söker.',
     intro: 'En kategori för taktila, lekfulla klickers och fidgetprylar. Kontakta oss gärna om du har en egen idé.',
-    color: '#f5eee0',
+    color: '#f5f0e5',
+  },
+  skyltar: {
+    title: 'Personliga 3D-printade skyltar | Formlabb',
+    description: 'Utforska namnskyltar och övriga skyltar och designa din egen personliga skylt hos Formlabb.',
+    intro: 'En skylt med ditt namn, budskap eller en egen idé. Utforska våra skyltar eller designa din egen.',
+    color: '#f3eddf',
+    aspect: '3:2',
   },
   'namnbrickor-skyltar': {
-    title: 'Personliga 3D-printade namnbrickor & skyltar | Formlabb',
-    description: 'Skräddarsydda namnbrickor, dörrskyltar och personliga skyltar. Begär offert på din egen design hos Formlabb.',
-    intro: 'Sätt ditt namn eller budskap på en personlig skylt. Beskriv din idé så hjälper vi dig vidare.',
-    color: '#f4eddf',
+    title: 'Personliga 3D-printade namnskyltar & namnbrickor | Formlabb',
+    description: 'Skräddarsydda namnskyltar och namnbrickor i olika stilar. Designa en personlig namnskylt hos Formlabb.',
+    intro: 'Sätt ditt namn på en personlig namnskylt. Välj en stil eller designa en egen.',
+    color: '#f3eddf',
+    aspect: '3:2',
+  },
+  'ovriga-skyltar': {
+    title: 'Övriga personliga skyltar – 3D-print | Formlabb',
+    description: 'Skyltar med personliga budskap för hem, fest och verksamhet. Designa din egen skylt hos Formlabb.',
+    intro: 'En skylt för ditt eget budskap, från hemmet till verksamheten. Designa din skylt eller beskriv din idé.',
+    color: '#f3eddf',
+    aspect: '3:2',
   },
   lampor: {
     title: '3D-printade lampor & dekorativ belysning | Formlabb',
@@ -113,6 +128,6 @@ export function categoryPath(id: string) {
 export function categoryLanding(category: Category) {
   const copy = landings[category.id];
   return copy
-    ? { ...copy, image: '/images/categories/' + category.id + '.webp' }
+    ? { ...copy, image: '/images/categories/' + (['skyltar', 'namnbrickor-skyltar', 'ovriga-skyltar'].includes(category.id) ? 'skyltar-v2' : category.id === 'klickers' ? 'klickers-v2' : category.id) + '.webp' }
     : { title: category.name + ' – 3D-printat | Formlabb', description: category.description || 'Upptäck 3D-printade produkter från Formlabbs verkstad.', intro: category.description, color: '#f6efe6', dark: false, aspect: undefined, image: undefined };
 }

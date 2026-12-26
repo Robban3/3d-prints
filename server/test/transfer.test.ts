@@ -10,7 +10,7 @@ import { categories } from '../src/data/products.ts';
 
 let dir: string;
 const options = {
-  categoryIds: categories.map(category => category.id),
+  categoryIds: [...categories.map(category => category.id), 'ovriga-skyltar'],
   materialIds: ['pla', 'petg', 'abs', 'tpu', 'resin'],
 };
 
@@ -34,7 +34,7 @@ describe('export', () => {
     const products = await allProducts();
     const payload = buildExport({ products, categories: [], materials: [], qualities: [] });
     assert.equal(payload.version, 1);
-    assert.equal(payload.products.length, 35);
+    assert.equal(payload.products.length, 45);
     assert.ok(payload.exportedAt);
   });
 });
@@ -45,7 +45,7 @@ describe('import', () => {
     const payload = buildExport({ products, categories: [], materials: [], qualities: [] });
     const plan = planImport(payload, products, options);
     assert.equal(plan.failed, 0);
-    assert.equal(plan.ok, 35);
+    assert.equal(plan.ok, 45);
     assert.ok(plan.rows.every((row) => row.status === 'ändrad'));
   });
 

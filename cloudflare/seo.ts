@@ -5,6 +5,8 @@ import { isQuoteOnlyProduct, isMadeToOrderProduct } from '../server/src/productA
 import { shippingFor } from '../server/src/shipping';
 import { christmasCategory, christmasPath } from '../client/src/lib/christmas';
 import { categoryLanding, categoryPath } from '../client/src/lib/categoryLanding';
+import { categoryProductIds } from '../server/src/signCategoryUpdate';
+import { signCategoryIds } from '../client/src/lib/categoryHierarchy';
 
 const origin = 'https://formlabb.se';
 const productPath = (slug: string) => '/produkter/' + encodeURIComponent(slug);
@@ -19,6 +21,7 @@ const pages: Record<string, [string, string]> = {
   '/produkter': ['Produkter | Formlabb', 'Upptäck Formlabbs 3D-printade produkter för hem och kontor.'],
   '/fyndhornan': ['Fyndhörnan | Formlabb', 'Upptäck aktuella erbjudanden hos Formlabb.'],
   '/egen-print': ['3D-print på beställning i Göteborg | Formlabb', 'Få prisförslag på 3D-printade reservdelar, prototyper och små serier. Beskriv vad du behöver eller bifoga en 3D-fil.'],
+  '/designa-skylt': ['Designa din egen skylt | Formlabb', 'Skapa en personlig skylt med egen text, form, färger, mått och logotyp. Förhandsvisa din design och begär offert på 3D-print i Göteborg.'],
   '/litofan': ['Litofan | Formlabb', 'Skapa en personlig litofan från ditt foto.'],
   '/angra-kop': ['Ångra köp | Formlabb', 'Meddela Formlabb att du vill ångra ett köp och få ett mottagningsbevis.'],
   '/om-oss': ['Om oss | Formlabb', 'Läs om Formlabb, frakt, returer och vanliga frågor.'],
@@ -103,7 +106,7 @@ export async function storefrontSeo(
     const published = products.filter(product => product.published !== false);
     const populated = new Set(published.map(product => product.category));
     const paths = [...Object.keys(pages),
-      ...categories.filter(category => category.id !== 'alla' && populated.has(category.id)).map(category => categoryPath(category.id)),
+      ...categories.filter(category => category.id !== 'alla' && [...categoryProductIds(categories, category.id)].some(id => populated.has(id))).map(category => categoryPath(category.id)),
       ...published.map(product => productPath(product.slug))];
     return new Response('<?xml version="1.0" encoding="UTF-8"?>\n' +
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
@@ -149,7 +152,8 @@ export async function storefrontSeo(
     const catalog = await fetchCatalog(new Request(productUrl));
     if (!catalog.ok) return temporarilyUnavailable(html);
     const { products } = await catalog.json<{ products: Product[] }>();
-    const published = products.filter(product => product.published !== false && product.category === categoryId);
+    const ids = categoryProductIds(categories, categoryId);
+    const published = products.filter(product => product.published !== false && ids.has(product.category));
     const landing = categoryLanding(category);
     const path = categoryPath(categoryId);
     const robots = published.length ? undefined : 'noindex, follow';
@@ -159,12 +163,19 @@ export async function storefrontSeo(
     const list = published.length ? '<h2>Produkter</h2><ul>' + published.map(product =>
       '<li><a href="' + escapeMarkup(productPath(product.slug)) + '">' + escapeMarkup(product.name) + '</a></li>').join('') + '</ul>'
       : '<p>Det finns inga produkter i den här kategorin just nu.</p><a href="/egen-print?offert=1">Få prisförslag</a>';
+    const parent = categories.find(entry => entry.id === category.parentId);
+    const children = categories.filter(entry => entry.parentId === (parent?.id ?? category.id));
+    const breadcrumb = '<nav aria-label="Brödsmulor"><a href="/">Start</a> / <a href="/produkter">Produkter</a>' +
+      (parent ? ' / <a href="' + escapeMarkup(categoryPath(parent.id)) + '">' + escapeMarkup(parent.name) + '</a>' : '') + '</nav>';
+    const familyLinks = children.length ? '<nav aria-label="Underkategorier"><ul>' + children.map(entry =>
+      '<li><a href="' + escapeMarkup(categoryPath(entry.id)) + '">' + escapeMarkup(entry.name) + '</a></li>').join('') + '</ul></nav>' : '';
+    const designer = signCategoryIds.has(categoryId) ? '<a href="/designa-skylt">Designa din egen skylt</a>' : '';
     const categoryLinks = '<nav aria-label="Handla efter kategori"><ul>' + categories
       .filter(entry => entry.id !== 'alla' && entry.id !== categoryId)
       .map(entry => '<li><a href="' + escapeMarkup(categoryPath(entry.id)) + '">' + escapeMarkup(entry.name) + '</a></li>').join('') + '</ul></nav>';
     return withRobots(decorate(landing.title, landing.description, path, landing.image, undefined, robots)
       .on('#root', { element(element) {
-        element.setInnerContent('<h1>' + escapeMarkup(category.name) + '</h1><p>' + escapeMarkup(landing.intro) + '</p>' + list + categoryLinks, { html: true });
+        element.setInnerContent(breadcrumb + '<h1>' + escapeMarkup(category.name) + '</h1><p>' + escapeMarkup(landing.intro) + '</p>' + designer + familyLinks + list + categoryLinks, { html: true });
       } }).transform(html), robots);
   }
 

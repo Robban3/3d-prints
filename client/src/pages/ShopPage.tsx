@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { ProductCard } from '../components/ProductCard';
 import { fetchConfig, fetchProducts } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
@@ -95,6 +95,9 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   const categories = config.data?.categories ?? [];
   const materials = config.data?.materials ?? [];
   const active = categories.find((entry) => entry.id === category);
+  const parent = categories.find(entry => entry.id === active?.parentId);
+  const family = parent ?? active;
+  const children = categories.filter(entry => entry.parentId === family?.id);
   const categoryChoices = [{ id: 'alla', name: 'Alla produkter' }, ...categories.filter((entry) => entry.id !== 'alla')];
 
   const activeFilters = Number(material !== 'alla') + Number(sort !== 'popular') + Number(bargains && category !== 'alla');
@@ -114,7 +117,7 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
   return (
     <div className="shop-page">
       {!bargains && active
-        ? <CategoryHero category={active} empty={emptyCategory} />
+        ? <CategoryHero category={active} empty={emptyCategory} parent={parent} />
         : <PageHeader
             eyebrow="Butik"
             title={bargains ? 'Fyndhörnan' : 'Alla produkter'}
@@ -132,6 +135,11 @@ export function ShopPage({ bargains = false, christmasLanding = false }: { barga
             overview={!search}
           />}
 
+          {!bargains && family && children.length > 0 && <nav className="shop-subcategory-links" aria-label={`${family.name} – underkategorier`}>
+            {[family, ...children].map(entry => <Link key={entry.id} to={categoryLink(entry.id)} aria-current={entry.id === category ? 'page' : undefined}>
+              {entry.id === family.id ? `Alla ${family.name.toLocaleLowerCase('sv')}` : entry.name}
+            </Link>)}
+          </nav>}
           <div className="shop-filter-box">
             <div className="shop-filter-row">
               <div className="shop-search">

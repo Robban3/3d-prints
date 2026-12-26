@@ -323,3 +323,13 @@
   .shop-page .category-hero-copy p { margin-bottom: 10px; max-width: 42ch; }
   .shop-page .category-hero + .section { padding-top: 10px; }
 }
+
+/* Nested Skyltar links stay visible without expanding the full category chooser. */
+.shop-page .shop-category-family .shop-category-card { height: auto; }
+.shop-page .shop-category-children { list-style: none; margin: 4px 0 0; padding: 0 0 0 8px; border-inline-start: 1px solid var(--border); }
+.shop-page .shop-category-children a { display: flex; align-items: center; min-height: 44px; padding: 4px 5px; font-size: .78rem; color: var(--text); text-decoration: none; }
+.shop-page .shop-category-children a:hover, .shop-page .shop-category-children a[aria-current=page] { text-decoration: underline; font-weight: 700; }
+.shop-page .shop-subcategory-links { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 12px; }
+.shop-page .shop-subcategory-links a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); background: var(--card); text-decoration: none; font-size: .86rem; }
+.shop-page .shop-subcategory-links a[aria-current=page] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 700; }
+.shop-page .category-hero-copy .category-hero-designer { margin-top: 8px; display: flex; width: fit-content; color: #23332d; background: #fff9ee; border-color: #253e34; }

@@ -93,6 +93,8 @@ export interface Category {
   id: CategoryId;
   name: string;
   description: string;
+  /** Optional parent category; product category IDs remain stable. */
+  parentId?: CategoryId;
 }
 
 export interface OrderLine {

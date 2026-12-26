@@ -9,6 +9,7 @@ const { outputFiles } = await build({
     resolveDir: process.cwd(),
     contents: `
       import { storefrontSeo } from './cloudflare/seo.ts';
+      import { categoryProductIds } from './server/src/signCategoryUpdate.ts';
       const base = {
         id: 'vase-1', slug: 'vas', name: 'Vas <Signe> & skål',
         description: 'En vas & en skål', tagline: 'Vas', price: 200,
@@ -27,6 +28,7 @@ const { outputFiles } = await build({
         { ...base, id: 'clicker-quote', slug: 'klicker-cyber-reactor', category: 'klickers', price: 0, stock: 0 },
         { ...base, id: 'clicker-buy', slug: 'klicker-drakogat', category: 'klickers', price: 99, stock: 0 },
         { ...base, id: 'sign-quote', slug: 'namnskylt-art-deco', category: 'namnbrickor-skyltar', price: 0, stock: 0 },
+        { ...base, id: 'other-sign-quote', slug: 'skylt-husnummer', category: 'ovriga-skyltar', price: 0, stock: 0 },
         { ...base, id: 'hidden', slug: 'dold', category: 'klickers', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
       ];
@@ -37,7 +39,9 @@ const { outputFiles } = await build({
         { id:'julkollektionen', name:'Julkollektionen', description:'Jul' },
         { id:'specialbestallningar', name:'Specialbeställningar', description:'Offert' },
         { id:'klickers', name:'Klickers', description:'Taktila klickers' },
-        { id:'namnbrickor-skyltar', name:'Namnbrickor & skyltar', description:'Personlig skylt' },
+        { id:'skyltar', name:'Skyltar', description:'Skyltar' },
+        { id:'namnbrickor-skyltar', name:'Namnskyltar', description:'Personlig skylt', parentId:'skyltar' },
+        { id:'ovriga-skyltar', name:'Övriga skyltar', description:'Övriga skyltar', parentId:'skyltar' },
         { id:'dynamisk', name:'Ny <kategori>', description:'Ny & tom' },
       ];
       export default { fetch(request) {
@@ -50,7 +54,7 @@ const { outputFiles } = await build({
           if (path === '/api/config') return Response.json({categories});
           if (path === '/api/products') {
             const category = new URL(catalogRequest.url).searchParams.get('category');
-            return Response.json({ products: category ? products.filter(p=>p.category===category) : products });
+            return Response.json({ products: category ? products.filter(p=>categoryProductIds(categories, category).has(p.category)) : products });
           }
           const product = products.find(p => path === '/api/products/' + p.slug && p.published !== false);
           return product ? Response.json({ product }) : new Response(null, { status: 404 });
@@ -72,7 +76,7 @@ const schema = async path => {
 };
 
 test('main pages have one canonical URL independent of tracking and trailing slash', async () => {
-  for (const path of ['/', '/produkter', '/om-oss', '/kontakt', '/egen-print']) {
+  for (const path of ['/', '/produkter', '/om-oss', '/kontakt', '/egen-print', '/designa-skylt']) {
     const html = await (await get((path === '/' ? path : path + '/') + '?utm_source=google')).text();
     assert.ok(html.includes('<link rel="canonical" href="https://formlabb.se' + path + '">'));
     assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
@@ -242,4 +246,41 @@ test('populated personalized signs category is indexable without a price offer o
   assert.equal((await schema('/produkter/namnskylt-art-deco')).offers, undefined);
   const feed = await (await get('/merchant-feed.xml')).text();
   assert.ok(!feed.includes('<g:id>sign-quote</g:id>'));
+});
+
+
+test('Skyltar aggregates both sign groups, links to children and designer, and keeps stable canonical URLs', async () => {
+  const parent = await get('/kategori/skyltar');
+  assert.equal(parent.status, 200);
+  assert.ok(!parent.headers.get('x-robots-tag')?.includes('noindex'));
+  const html = await parent.text();
+  for (const link of ['/kategori/namnbrickor-skyltar','/kategori/ovriga-skyltar','/designa-skylt','/produkter/namnskylt-art-deco','/produkter/skylt-husnummer']) assert.ok(html.includes('href="' + link + '"'));
+  assert.ok(html.includes('https://formlabb.se/kategori/skyltar'));
+  assert.ok(html.includes('https://formlabb.se/images/categories/skyltar-v2.webp'));
+  assert.ok((await (await get('/kategori/klickers')).text()).includes('https://formlabb.se/images/categories/klickers-v2.webp'));
+  const child = await get('/kategori/namnbrickor-skyltar');
+  const childHtml = await child.text();
+  assert.ok(childHtml.includes('<h1>Namnskyltar</h1>'));
+  assert.ok(childHtml.includes('href="/kategori/skyltar"'));
+  const other = await get('/kategori/ovriga-skyltar');
+  assert.equal(other.status, 200);
+  assert.ok(!other.headers.get('x-robots-tag')?.includes('noindex'));
+  const otherHtml = await other.text();
+  assert.ok(otherHtml.includes('href="/produkter/skylt-husnummer"'));
+  assert.ok(!otherHtml.includes('href="/produkter/namnskylt-art-deco"'));
+  assert.equal((await schema('/produkter/skylt-husnummer')).offers, undefined);
+  assert.ok(!(await (await get('/merchant-feed.xml')).text()).includes('<g:id>other-sign-quote</g:id>'));
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.ok(sitemap.includes('https://formlabb.se/kategori/skyltar'));
+  assert.ok(sitemap.includes('https://formlabb.se/kategori/namnbrickor-skyltar'));
+  assert.ok(sitemap.includes('https://formlabb.se/kategori/ovriga-skyltar'));
+  assert.ok(sitemap.includes('https://formlabb.se/produkter/skylt-husnummer'));
+});
+
+
+test('the sign designer has unique metadata and its canonical URL in the sitemap', async () => {
+  const html = await (await get('/designa-skylt')).text();
+  assert.ok(html.includes('<title>Designa din egen skylt | Formlabb</title>'));
+  const sitemap = await (await get('/sitemap.xml')).text();
+  assert.ok(sitemap.includes('<loc>https://formlabb.se/designa-skylt</loc>'));
 });

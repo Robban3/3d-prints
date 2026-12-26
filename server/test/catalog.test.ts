@@ -95,8 +95,8 @@ afterEach(async () => {
 describe('katalogen', () => {
   it('sås från det ursprungliga sortimentet', async () => {
     const products = await allProducts();
-    assert.equal(products.length, 35);
-    assert.equal((await allCategories()).length, 10);
+    assert.equal(products.length, 45);
+    assert.equal((await allCategories()).length, 12);
   });
 
   it('rör inte konstanten när något ändras', async () => {
@@ -129,7 +129,7 @@ describe('skapa produkt', () => {
   it('lägger till produkten och ger den ett id', async () => {
     const created = await createProduct(parseProductInput(validInput(), options));
     assert.match(created.id, /^p-\d{3}$/);
-    assert.equal((await allProducts()).length, 36);
+    assert.equal((await allProducts()).length, 46);
     assert.equal((await findProduct(created.id))?.name, 'Testprodukt');
   });
 
@@ -183,12 +183,12 @@ describe('ändra produkt', () => {
 describe('publicering', () => {
   it('döljer opublicerade produkter för kunderna men inte i admin', async () => {
     await updateProduct('p-001', { published: false });
-    assert.equal((await publishedProducts()).length, 34);
-    assert.equal((await allProducts()).length, 35);
+    assert.equal((await publishedProducts()).length, 44);
+    assert.equal((await allProducts()).length, 45);
   });
 
   it('räknar produkter utan flagga som publicerade', async () => {
-    assert.equal((await publishedProducts()).length, 35);
+    assert.equal((await publishedProducts()).length, 45);
   });
 });
 
@@ -196,7 +196,7 @@ describe('ta bort produkt', () => {
   it('plockar ut produkten ur katalogen', async () => {
     const removed = await deleteProduct('p-001');
     assert.equal(removed.id, 'p-001');
-    assert.equal((await allProducts()).length, 34);
+    assert.equal((await allProducts()).length, 44);
     assert.equal(await findProduct('p-001'), undefined);
   });
 
@@ -228,7 +228,7 @@ describe('kategorier', () => {
       description: 'Saker att ge bort',
     });
     assert.equal(created.id, 'present');
-    assert.equal((await allCategories()).length, 11);
+    assert.equal((await allCategories()).length, 13);
   });
 
   it('avvisar ett id som redan finns', async () => {
@@ -255,10 +255,16 @@ describe('kategorier', () => {
     }
   });
 
+  it('skyddar huvudkategorin och behåller den befintliga underkategorins id vid redigering', async () => {
+    const child = await updateCategory('namnbrickor-skyltar', {description:'Egen text'});
+    assert.equal(child.parentId, 'skyltar');
+    await assert.rejects(() => deleteCategory('skyltar'), (error: unknown) => error instanceof CatalogError && error.status === 409);
+  });
+
   it('tar bort en tom kategori', async () => {
     await createCategory({ id: 'tom', name: 'Tom', description: 'Inga produkter här' });
     await deleteCategory('tom');
-    assert.equal((await allCategories()).length, 10);
+    assert.equal((await allCategories()).length, 12);
   });
 });
 

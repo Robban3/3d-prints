@@ -10,7 +10,7 @@ import { categoryUpdateId } from '../src/categoryUpdate.ts';
 import { newYearBowlUpdateId } from '../src/newYearBowlUpdate.ts';
 import { helixUpdateId } from '../src/helixUpdate.ts';
 import { allProducts, deleteProduct, resetCatalogCache, updateProduct, publishedProducts } from '../src/catalog.ts';
-import { updateClickers, clickerUpdateId } from '../src/clickerUpdate.ts';
+import { updateClickers, clickerUpdateId, clickerPriceUpdateId } from '../src/clickerUpdate.ts';
 import { clickerSlugs, isQuoteOnlyProduct, isMadeToOrderProduct } from '../src/productAvailability.ts';
 import { parseOrderLines, ValidationError } from '../src/validation.ts';
 import { reserve, release, stockFor, resetStockCache } from '../src/stock.ts';
@@ -90,8 +90,13 @@ it('persists ten listings and private backup, validates priced checkout without 
     assert.equal(listings.length, 10);
     assert.equal(new Set(listings.map(p => p.articleNumber)).size, 10);
     const listing = listings[0]!;
-    await assert.rejects(() => parseOrderLines([{ productId: listing.id, quantity: 1, unitPrice: 1 }]), (error: unknown) =>
-      error instanceof ValidationError && Object.values(error.fields).some(message => message.includes('via offert')));
+    const initialLines = await parseOrderLines([{ productId: listing.id, quantity: 1, unitPrice: 1 }]);
+    assert.equal(initialLines[0]?.unitPrice, 79);
+    assert.equal(initialLines[0]?.madeToOrder, true);
+    assert.equal(listings.filter(p => p.price === 79).length, 7);
+    assert.deepEqual(listings.filter(p => p.price === 99).map(p => p.slug).sort(), ['klicker-drakogat','klicker-kraken','klicker-samurajen']);
+    assert.ok(listings.every(p => p.stock === 0));
+    assert.ok(JSON.parse(await readFile(path,'utf8')).appliedUpdates.includes(clickerPriceUpdateId));
     const backupPath = path + '.before-klickers-2026-12-26.json';
     assert.deepEqual(JSON.parse(await readFile(backupPath, 'utf8')), prior);
     const options = { categoryIds: prior.categories.map(c => c.id), materialIds: prior.materials.map(m => m.id) };

@@ -87,3 +87,16 @@ export function updateClickers<T extends ClickerCatalog>(catalog: T): T {
   }
   return { ...catalog, products: [...catalog.products, ...additions], appliedUpdates: [...(catalog.appliedUpdates ?? []), clickerUpdateId] };
 }
+
+// The owner approved 79 SEK for the seven simpler designs and 99 SEK
+// for the three more detailed designs. Preserve all other seller data.
+export const clickerPriceUpdateId = 'shop-klickers-priser-2026-12-26';
+const complexClickers = new Set<string>(['klicker-drakogat', 'klicker-kraken', 'klicker-samurajen']);
+const clickerPriceSlugs = new Set<string>(clickerSlugs);
+export function updateClickerPrices<T extends ClickerCatalog>(catalog: T): T {
+  if (catalog.appliedUpdates?.includes(clickerPriceUpdateId)) return catalog;
+  if (!catalog.products.some(p => p.category === 'klickers' && clickerPriceSlugs.has(p.slug))) return catalog;
+  return { ...catalog, products: catalog.products.map(p => p.category === 'klickers' && clickerPriceSlugs.has(p.slug)
+    ? { ...p, price: complexClickers.has(p.slug) ? 99 : 79 } : p),
+    appliedUpdates: [...(catalog.appliedUpdates ?? []), clickerPriceUpdateId] };
+}

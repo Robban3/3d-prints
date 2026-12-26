@@ -44,7 +44,7 @@ const fixture = () => ({
   categories: structuredClone(categories),
   materials: structuredClone(materials),
   qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, nameSignUpdateId, newYearBowlUpdateId, helixUpdateId, clickerUpdateId, 'older-seller-update'],
+  appliedUpdates: ['shop-ovriga-skyltar-2026-12-26', categoryUpdateId, nameSignUpdateId, newYearBowlUpdateId, helixUpdateId, clickerUpdateId, 'older-seller-update'],
 });
 
 it('publishes the exact hidden 1kr draft with the existing identity, approved price, estimated time and both photos', () => {

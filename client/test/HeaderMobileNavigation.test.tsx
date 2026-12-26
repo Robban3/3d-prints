@@ -12,6 +12,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchConfig).mockResolvedValue({
     categories: [
+      { id: 'skyltar', name: 'Skyltar', description: 'Skyltar' },
+      { id: 'namnbrickor-skyltar', name: 'Namnskyltar', description: 'Namnskyltar', parentId: 'skyltar' },
+      { id: 'ovriga-skyltar', name: 'Övriga skyltar', description: 'Övriga skyltar', parentId: 'skyltar' },
       { id: 'inredning', name: 'Hem & inredning', description: '' },
       { id: 'julkollektionen', name: 'Julkollektionen', description: '' },
       { id: 'nyar', name: 'Nyår', description: '' },
@@ -110,4 +113,21 @@ it('behåller datorns meny och varukorg', async () => {
   expect(store).toHaveFocus();
   expect(store).toHaveAttribute('aria-expanded', 'false');
   expect(screen.getByRole('link', { name: 'Varukorg med 0 artiklar' })).toHaveAttribute('href', '/varukorg');
+});
+
+
+it('visar tydligt underkategorier till Skyltar i både mobil- och datormeny', async () => {
+  openHeader(); const user = userEvent.setup();
+  const menu = screen.getByRole('button',{name:'Öppna meny'});
+  await user.click(menu);
+  const mobile = screen.getByRole('navigation',{name:'Mobil huvudmeny'});
+  expect(await within(mobile).findByRole('link',{name:'Skyltar'})).toHaveAttribute('href','/kategori/skyltar');
+  expect(within(mobile).getByRole('link',{name:'Namnskyltar'})).toHaveAttribute('href','/kategori/namnbrickor-skyltar');
+  expect(within(mobile).getByRole('link',{name:'Övriga skyltar'})).toHaveAttribute('href','/kategori/ovriga-skyltar');
+  await user.keyboard('{Escape}');
+  const desktop = screen.getByRole('navigation',{name:'Huvudmeny'});
+  await user.click(within(desktop).getByRole('button',{name:'Butik'}));
+  expect(await within(desktop).findByRole('link',{name:'Skyltar'})).toHaveAttribute('href','/kategori/skyltar');
+  expect(within(desktop).getByRole('link',{name:'Namnskyltar'})).toHaveAttribute('href','/kategori/namnbrickor-skyltar');
+  expect(within(desktop).getByRole('link',{name:'Övriga skyltar'})).toHaveAttribute('href','/kategori/ovriga-skyltar');
 });

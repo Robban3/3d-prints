@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { categoryProductIds } from './signCategoryUpdate.ts';
 import { orderAccessToken, validOrderAccess } from './orderAccess.ts';
 import { publicOrder } from './production.ts';
 import { customArticle, customModelIdentity } from './articles.ts';
@@ -99,7 +100,8 @@ api.get('/products', async (req, res) => {
 
   let result = await publishedProducts();
   if (category && category !== 'alla') {
-    result = result.filter((product) => product.category === category);
+    const ids = categoryProductIds(await allCategories(), category);
+    result = result.filter((product) => ids.has(product.category));
   }
   if (search) {
     result = result.filter((product) =>

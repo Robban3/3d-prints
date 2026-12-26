@@ -5,8 +5,9 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { ResponsiveImage } from './ResponsiveImage';
 import { christmasImage } from '../lib/christmas';
+import { categoryGroups } from '../lib/categoryHierarchy';
 
-type Choice = { id: string; name: string };
+type Choice = { id: string; name: string; parentId?: string };
 type CategoryVisual = { icon: IconName; image?: string };
 
 // Existing Formlabb campaign images and public product images from their own categories.
@@ -23,7 +24,9 @@ const categoryVisuals: Record<string, CategoryVisual> = {
   'bar-restaurang': { icon: 'kitchen', image: '/api/uploads/d81091fe7b9345bb452f27626e19a0c4' },
   badrum: { icon: 'cube', image: '/api/uploads/98b833047039b4655654bcefc9fad1cb' },
   klickers: { icon: 'hobby' },
+  skyltar: { icon: 'file' },
   'namnbrickor-skyltar': { icon: 'file' },
+  'ovriga-skyltar': { icon: 'file' },
   lampor: { icon: 'sparkle', image: '/images/products/luna-manlampa.webp' },
   snusdosor: { icon: 'cube', image: '/api/uploads/744f70239dcbf1403c06d8e89651dfa6' },
   specialbestallningar: { icon: 'gear', image: '/api/uploads/0909536be6a40b6b7a140d24e085ae37' },
@@ -77,8 +80,8 @@ export function ShopCategories({ category, choices, categoryLink, overview }: {
         </button>
       </div>
       <ul className={`shop-category-grid${defaultOverview ? ' shop-category-grid-overview' : ''}`} id={panelId} hidden={!expanded}>
-        {choices.map(entry => (
-          <li key={entry.id}>
+        {categoryGroups(choices).map(({category: entry, children}) => (
+          <li key={entry.id} className={children.length ? "shop-category-family" : undefined}>
             <Link
               className="shop-category-card"
               to={categoryLink(entry.id)}
@@ -92,6 +95,9 @@ export function ShopCategories({ category, choices, categoryLink, overview }: {
               <CategoryPicture id={entry.id} />
               <span>{entry.name}</span>
             </Link>
+            {children.length > 0 && <ul className="shop-category-children" aria-label={`Underkategorier till ${entry.name}`}>
+              {children.map(child => <li key={child.id}><Link to={categoryLink(child.id)} aria-current={child.id === category ? 'page' : undefined} onClick={() => setOpen(false)}>{child.name}</Link></li>)}
+            </ul>}
           </li>
         ))}
       </ul>

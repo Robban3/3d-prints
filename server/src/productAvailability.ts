@@ -28,6 +28,12 @@ export const nameSignSlugs = [
   'namnskylt-drake', 'namnskylt-futuristisk', 'namnskylt-sidenband', 'namnskylt-kugghjul', 'namnskylt-japansk',
 ] as const;
 const nameSignQuoteSlugs = new Set<string>(nameSignSlugs);
+export const otherSignSlugs = [
+  'skylt-husnummer', 'skylt-valkommen', 'skylt-reception', 'skylt-oppet-stangt', 'skylt-wc',
+  'skylt-vagvisare', 'skylt-reserverat', 'skylt-menystall', 'skylt-verkstad', 'skylt-hemma-bast',
+] as const;
+const otherSignQuoteSlugs = new Set<string>(otherSignSlugs);
+
 
 
 type AvailabilityProduct = { category?: string; slug?: string; price?: number };
@@ -42,6 +48,6 @@ export function isMadeToOrderProduct(product: AvailabilityProduct): boolean {
 /** Products in these categories otherwise require a custom quote. */
 export function isQuoteOnlyProduct(product: AvailabilityProduct): boolean {
   return product.category === 'specialbestallningar' ||
-    (typeof product.slug === 'string' && nameSignQuoteSlugs.has(product.slug)) ||
+    (typeof product.slug === 'string' && (nameSignQuoteSlugs.has(product.slug) || otherSignQuoteSlugs.has(product.slug))) ||
     ((product.slug === helixSlug || product.category === 'nyar' || (typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug))) && !isMadeToOrderProduct(product));
 }

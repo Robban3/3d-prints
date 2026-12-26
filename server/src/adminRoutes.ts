@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { categoryProductIds } from './signCategoryUpdate.ts';
 import { isThemeId, readAppearance, saveAppearance } from './appearance.ts';
 import type { RequestHandler } from 'express';
 import { timingSafeEqual } from 'node:crypto';
@@ -423,10 +424,10 @@ admin.delete('/admin/products/:id', requireAdmin, async (req, res) => {
 admin.get('/admin/categories', requireAdmin, async (_req, res) => {
   const [categories, products] = await Promise.all([allCategories(), allProducts()]);
   res.json({
-    categories: categories.map((category) => ({
-      ...category,
-      productCount: products.filter((product) => product.category === category.id).length,
-    })),
+    categories: categories.map((category) => {
+      const ids = categoryProductIds(categories, category.id);
+      return { ...category, productCount: products.filter(product => ids.has(product.category)).length };
+    }),
   });
 });
 

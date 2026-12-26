@@ -96,7 +96,7 @@ export function CategoryManager({ token, onChanged }: Props) {
         {categories?.map((category) => (
           <div className="admin-category-card" key={category.id}>
             <div className="admin-category-main">
-              <strong>{category.name}</strong>
+              <strong>{category.parentId ? `${categories?.find(parent => parent.id === category.parentId)?.name ?? category.parentId} › ` : ""}{category.name}</strong>
               {category.description && <p>{category.description}</p>}
             <div className="admin-category-meta">
               <span className="badge">
@@ -125,11 +125,11 @@ export function CategoryManager({ token, onChanged }: Props) {
               <button
                 type="button"
                 className="btn btn-ghost admin-category-delete"
-                disabled={saving || category.productCount > 0}
+                disabled={saving || category.productCount > 0 || categories?.some(child => child.parentId === category.id)}
                 title={
                   category.productCount > 0
                     ? 'Flytta produkterna först'
-                    : 'Ta bort kategorin'
+                    : categories?.some(child => child.parentId === category.id) ? 'Flytta eller ta bort underkategorierna först' : 'Ta bort kategorin'
                 }
                 onClick={() => void remove(category)}
               >

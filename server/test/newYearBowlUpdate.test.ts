@@ -39,7 +39,7 @@ const fixture = () => ({
   products: [structuredClone({ ...products[0]!, price: 1234, description: 'Säljarens egen beskrivning som aldrig får ersättas.' })],
   categories: [...categories.filter(c => c.id !== 'nyar'), { id: 'nyar', name: 'Nyår', description: 'Säljarens egen nyårskategori.' }],
   materials: structuredClone(materials), qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, nameSignUpdateId, clickerUpdateId, helixUpdateId, 'older-seller-update'],
+  appliedUpdates: ['shop-ovriga-skyltar-2026-12-26', categoryUpdateId, nameSignUpdateId, clickerUpdateId, helixUpdateId, 'older-seller-update'],
 });
 
 it('adds exactly one owner-approved item, preserves all pre-existing catalog data and is idempotent', () => {

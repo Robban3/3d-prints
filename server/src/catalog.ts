@@ -9,8 +9,10 @@ import { identifyProducts } from './articles.ts';
 import { updateShopCategories } from './categoryUpdate.ts';
 import { updateNewYearBowl } from './newYearBowlUpdate.ts';
 import { updateHelix, publishHelixDraft } from './helixUpdate.ts';
-import { updateClickers } from './clickerUpdate.ts';
+import { updateClickers, updateClickerPrices } from './clickerUpdate.ts';
 import { updateNameSigns } from './nameSignUpdate.ts';
+import { updateOtherSigns } from './otherSignUpdate.ts';
+import { updateSignHierarchy } from './signCategoryUpdate.ts';
 
 /**
  * Katalogen var tidigare en konstant som kompilerades in i servern. För att
@@ -134,6 +136,17 @@ async function loadCatalog(): Promise<CatalogFile> {
     }
     await persist(clickerUpdate);
   }
+  const clickerPriceUpdate = updateClickerPrices(cache!);
+  if (clickerPriceUpdate !== cache) {
+    const backup = `${CATALOG_FILE()}.before-klicker-prices-2026-12-26.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(clickerPriceUpdate);
+  }
   const nameSignUpdate = updateNameSigns(cache!);
   if (nameSignUpdate !== cache) {
     // Preserve all existing catalog entries before adding the selected signs.
@@ -145,6 +158,29 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(nameSignUpdate);
+  }
+  const signHierarchy = updateSignHierarchy(cache!);
+  if (signHierarchy !== cache) {
+    const backup = `${CATALOG_FILE()}.before-sign-category-hierarchy-2026-12-26.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(signHierarchy);
+  }
+  const otherSignUpdate = updateOtherSigns(cache!);
+  if (otherSignUpdate !== cache) {
+    // Preserve all existing catalog entries before adding the selected signs.
+    const backup = `${CATALOG_FILE()}.before-ovriga-skyltar-2026-12-26.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(otherSignUpdate);
   }
   // Unify older catalog spelling, including catalogs already stored in R2.
   const products = await identifyProducts(cache!.products.map((product) =>
@@ -324,6 +360,9 @@ export async function deleteCategory(id: string): Promise<Category> {
     const category = data.categories.find((entry) => entry.id === id);
     if (!category) throw new CatalogError({ id: 'Kategorin finns inte.' }, 404);
 
+    if (data.categories.some(entry => entry.parentId === id)) {
+      throw new CatalogError({ id: 'Kategorin har underkategorier. Flytta eller ta bort dem först.' }, 409);
+    }
     // En kategori med produkter i får inte försvinna under dem.
     const inUse = data.products.filter((product) => product.category === id);
     if (inUse.length > 0) {

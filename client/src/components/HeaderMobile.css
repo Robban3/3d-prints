@@ -148,3 +148,7 @@
     padding: 0 16px;
   }
 }
+
+.site-header .nav-category-children { margin-inline: 25px 0; padding-inline-start: 9px; border-inline-start: 1px solid var(--border); }
+.site-header .nav-menu .nav-category-children a,
+.site-header .site-header-mobile-nav .nav-category-children a { min-height: 44px; padding: 8px 11px; font-size: .88rem; }

@@ -1,0 +1,83 @@
+.sign-designer { padding-block: 36px 64px; }
+.sign-designer-form { display: grid; gap: 24px; }
+.sign-designer-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); align-items: start; gap: 24px; }
+.sign-design-controls { grid-column: 1; grid-row: 1; min-width: 0; padding: 26px; }
+.sign-preview-panel { grid-column: 2; grid-row: 1; min-width: 0; position: sticky; top: 88px; padding: 20px; }
+.sign-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sign-preview-heading .eyebrow, .sign-step-heading .eyebrow { margin-bottom: 5px; }
+.sign-preview-live { display: inline-flex; gap: 6px; align-items: center; color: var(--text-muted); font-weight: 700; font-size: .75rem; }
+.sign-preview-live::before { content: ''; width: 7px; height: 7px; background: #3b8f58; border-radius: 50%; }
+.sign-preview-stage { margin-top: 12px; min-width: 0; background: radial-gradient(ellipse at 50% 40%, #fbf7f0 0%, #e8dfd1 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 6px; }
+.sign-preview-svg { display: block; width: 100%; height: auto; overflow: hidden; filter: drop-shadow(0 8px 8px rgba(0,0,0,.18)); }
+.sign-preview-caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-top: 12px; }
+.sign-preview-caption span { color: var(--text-muted); font-size: .88rem; }
+.sign-preview-note { font-size: .78rem; color: var(--text-muted); line-height: 1.4; margin: 6px 0 0; }
+.sign-step-heading h2 { margin: 5px 0 10px; }
+.sign-step-heading p { color: var(--text-muted); }
+.sign-fieldset { display: grid; gap: 15px; border: 0; border-top: 1px solid var(--border); margin: 22px 0 0; padding: 16px 0 0; min-width: 0; }
+.sign-fieldset legend { padding: 0 10px 0 0; font-size: 1.08rem; font-weight: 700; }
+.sign-fieldset p.field-hint { margin: 0; }
+.sign-choice, .sign-small-choice {
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--text); font: inherit; cursor: pointer; min-width: 0; overflow-wrap: anywhere;
+}
+.sign-choice { padding: 12px 8px; line-height: 1.25; min-height: 46px; }
+.sign-choice[aria-pressed="true"] { border-color: var(--accent-strong); box-shadow: inset 0 0 0 1px var(--accent-strong); background: var(--accent-soft); }
+.sign-choice:focus-visible, .sign-small-choice:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; }
+.sign-choice:hover, .sign-small-choice:hover { border-color: var(--accent); }
+.sign-shape-grid, .sign-mount-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sign-shape-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 82px; font-size: .9rem; }
+.sign-shape-choice svg { display: block; width: 60px; max-width: 100%; }
+.sign-dimension-grid, .sign-color-grid, .sign-font-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sign-dimension-grid .field, .sign-color-grid .sign-color-field { min-width: 0; }
+.sign-designer-form .field input, .sign-designer-form .field textarea { min-width: 0; max-width: 100%; }
+.sign-size-presets { display: flex; flex-wrap: wrap; gap: 7px; }
+.sign-small-choice { width: fit-content; padding: 7px 10px; min-height: 36px; font-size: .78rem; }
+.sign-font-choice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; font-size: .85rem; }
+.sign-font-choice span { font-size: 1.75rem; }
+.sign-palette-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.sign-palette-choice { font-size: .73rem; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 7px 4px; }
+.sign-palette-sample { display: grid; place-items: center; border: 2px solid; border-radius: 5px; width: 42px; max-width: 100%; height: 34px; font-size: .85rem; font-weight: 700; }
+.sign-color-field { display: grid; gap: 5px; font-size: .82rem; font-weight: 700; }
+.sign-color-picker { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: 6px; }
+.sign-color-picker input[type=color] { border: 1px solid var(--border); border-radius: 5px; padding: 3px; width: 44px; height: 44px; background: var(--surface); cursor: pointer; }
+.sign-color-picker span { color: var(--text-muted); font-size: .7rem; font-weight: 400; }
+.sign-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: .88rem; }
+.sign-toggle input { width: 18px; height: 18px; }
+.sign-contact-panel { max-width: 820px; width: 100%; justify-self: center; display: grid; gap: 18px; padding: 26px; }
+.sign-contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.sign-contact-panel .btn { width: fit-content; min-height: 48px; }
+.sign-contact-panel p { margin: 0; }
+.sign-success { max-width: 680px; margin: auto; padding: 30px; }
+.sign-success .btn { width: fit-content; }
+@media (max-width: 850px) {
+  .sign-designer-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sign-preview-panel { grid-column: 1; grid-row: 1; top: 70px; z-index: 4; padding: 12px 16px; box-shadow: 0 8px 18px #0000000c; }
+  .sign-preview-stage { padding: 4px 3px; margin-top: 5px; }
+  .sign-preview-svg { max-height: 140px; }
+  .sign-preview-caption { margin-top: 6px; font-size: .82rem; }
+  .sign-preview-caption span { font-size: .76rem; }
+  .sign-preview-note { font-size: .71rem; margin-top: 3px; }
+  .sign-design-controls { grid-column: 1; grid-row: 2; padding: 20px; }
+  .sign-design-controls :is(input, button, textarea) { scroll-margin-top: 320px; scroll-margin-bottom: 20px; }
+  .sign-contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .sign-contact-panel { padding: 20px; gap: 15px; }
+  .sign-contact-panel .btn { width: 100%; }
+}
+@media (max-width: 400px) {
+  .sign-designer { padding-block: 22px 40px; }
+  .sign-design-controls, .sign-contact-panel { padding: 14px; }
+  .sign-preview-panel { padding: 10px; }
+  .sign-dimension-grid { gap: 6px; }
+  .sign-dimension-grid .field label { font-size: .8rem; }
+  .sign-dimension-grid .field input { padding-inline: 8px; }
+  .sign-palette-choice { font-size: .68rem; }
+  .sign-palette-sample { width: 34px; }
+}
+
+@media (max-width: 850px) and (max-height: 620px) {
+  /* Do not trap the available space when a mobile keyboard or landscape
+     orientation makes the viewport too short for a sticky preview. */
+  .sign-preview-panel { position: static; }
+  .sign-design-controls :is(input, button, textarea) { scroll-margin-top: 90px; }
+}

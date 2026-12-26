@@ -1,4 +1,5 @@
 import { categoryPath } from '../lib/categoryLanding';
+import { categoryGroups } from '../lib/categoryHierarchy';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useCart } from '../lib/cart';
@@ -17,6 +18,7 @@ const links = [
 
 const categoryIcons: Record<string, IconName> = {
   inredning: 'home', kontor: 'desk', kok: 'kitchen', prylar: 'hobby',
+  skyltar: 'file', 'namnbrickor-skyltar': 'file', 'ovriga-skyltar': 'file',
   tillbehor: 'cube', julkollektionen: 'tree', halloween: 'pumpkin', nyar: 'sparkle',
 };
 const seasonalIds = new Set(['julkollektionen', 'halloween', 'nyar']);
@@ -166,9 +168,9 @@ export function Header() {
                   </Link>
                   {[regularCategories, seasonalCategories].map((group, index) => (
                     <div key={index} className={index === 1 && group.length ? 'nav-menu-seasonal' : undefined}>
-                      {group.map((category) => (
+                      {categoryGroups(group).map(({category, children}) => (
+                        <div key={category.id}>
                         <Link
-                          key={category.id}
                           to={categoryPath(category.id)}
                           onClick={() => setShopOpen(false)}
                         >
@@ -176,6 +178,10 @@ export function Header() {
                           <span>{category.name}</span>
                           <Icon name="chevronRight" size={16} className="nav-menu-arrow" />
                         </Link>
+                        {children.length > 0 && <div className="nav-category-children" aria-label={`Underkategorier till ${category.name}`}>
+                          {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setShopOpen(false)}><span>{child.name}</span><Icon name="chevronRight" size={16} className="nav-menu-arrow" /></Link>)}
+                        </div>}
+                        </div>
                       ))}
                     </div>
                   ))}
@@ -272,9 +278,9 @@ export function Header() {
           ].filter((group) => group.entries.length).map((group) => (
             <div className="mobile-nav-group" key={group.label}>
               <p>{group.label}</p>
-              {group.entries.map((category) => (
+              {categoryGroups(group.entries).map(({category, children}) => (
+                <div key={category.id}>
                 <Link
-                  key={category.id}
                   to={categoryPath(category.id)}
                   onClick={() => setMobileOpen(false)}
                 >
@@ -282,6 +288,10 @@ export function Header() {
                   <span>{category.name}</span>
                   <Icon name="chevronRight" size={16} />
                 </Link>
+                {children.length > 0 && <div className="nav-category-children" aria-label={`Underkategorier till ${category.name}`}>
+                  {children.map(child => <Link key={child.id} to={categoryPath(child.id)} onClick={() => setMobileOpen(false)}><span>{child.name}</span><Icon name="chevronRight" size={16} /></Link>)}
+                </div>}
+                </div>
               ))}
             </div>
           ))}
