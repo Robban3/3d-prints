@@ -26,3 +26,6 @@ jobs:
       - run: npm run build
       - run: npx tsc -p cloudflare/tsconfig.json
       - run: npm audit --omit=dev --audit-level=high
+      - name: Build deployment container
+        run: docker build --tag formlabb-deployment-check .
+        timeout-minutes: 10
