@@ -26,6 +26,7 @@ const { outputFiles } = await build({
         { ...base, id: 'nyar-quote', slug: 'nyar-glasunderlagg', category: 'nyar', price: 0, stock: 0 },
         { ...base, id: 'clicker-quote', slug: 'klicker-cyber-reactor', category: 'klickers', price: 0, stock: 0 },
         { ...base, id: 'clicker-buy', slug: 'klicker-drakogat', category: 'klickers', price: 99, stock: 0 },
+        { ...base, id: 'sign-quote', slug: 'namnskylt-art-deco', category: 'namnbrickor-skyltar', price: 0, stock: 0 },
         { ...base, id: 'hidden', slug: 'dold', category: 'klickers', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
       ];
@@ -185,7 +186,7 @@ test('category pages have unique metadata, exact approved hero references and cr
 });
 
 test('empty categories remain usable but noindex; unknown routes return 404', async () => {
-  for (const id of ['namnbrickor-skyltar', 'dynamisk']) {
+  for (const id of ['dynamisk']) {
     const response = await get('/kategori/' + id);
     assert.equal(response.status, 200);
     assert.match(response.headers.get('x-robots-tag'), /noindex/);
@@ -203,10 +204,10 @@ test('empty categories remain usable but noindex; unknown routes return 404', as
 
 test('sitemap lists canonical nonempty categories and excludes empty categories', async () => {
   const sitemap = await (await get('/sitemap.xml')).text();
-  for (const path of ['/kategori/inredning', '/kategori/nyar', '/julkollektionen', '/kategori/specialbestallningar', '/kategori/klickers']) {
+  for (const path of ['/kategori/inredning', '/kategori/nyar', '/julkollektionen', '/kategori/specialbestallningar', '/kategori/klickers', '/kategori/namnbrickor-skyltar']) {
     assert.ok(sitemap.includes('<loc>https://formlabb.se' + path + '</loc>'));
   }
-  for (const path of ['namnbrickor-skyltar', 'dynamisk', 'julkollektionen']) {
+  for (const path of ['dynamisk', 'julkollektionen']) {
     assert.ok(!sitemap.includes('<loc>https://formlabb.se/kategori/' + path + '</loc>'));
   }
 });
@@ -231,4 +232,14 @@ test('populated Klickers category is indexed with both products but pending and 
   const feed = await (await get('/merchant-feed.xml')).text();
   assert.ok(!feed.includes('<g:id>clicker-quote</g:id>'));
   assert.ok(!feed.includes('<g:id>clicker-buy</g:id>'));
+});
+
+test('populated personalized signs category is indexable without a price offer or merchant listing', async () => {
+  const response = await get('/kategori/namnbrickor-skyltar');
+  assert.equal(response.status, 200);
+  assert.ok(!response.headers.get('x-robots-tag')?.includes('noindex'));
+  assert.ok((await response.text()).includes('href="/produkter/namnskylt-art-deco"'));
+  assert.equal((await schema('/produkter/namnskylt-art-deco')).offers, undefined);
+  const feed = await (await get('/merchant-feed.xml')).text();
+  assert.ok(!feed.includes('<g:id>sign-quote</g:id>'));
 });

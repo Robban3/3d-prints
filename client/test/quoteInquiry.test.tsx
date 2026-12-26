@@ -239,3 +239,29 @@ it('faller tillbaka till fri offert om produkten inte kan hämtas och litar inte
   expect(screen.getByLabelText('Höjd (mm) *')).toHaveValue(null);
   expect(screen.getByRole('button', { name: 'Skicka förfrågan' })).toBeEnabled();
 });
+
+it('förklarar att kunden väljer egen text till en personlig namnskylt och behåller produktens identitet i offerten', async () => {
+  vi.mocked(fetchProduct).mockResolvedValue({
+    product: { ...quoteProduct, slug: 'namnskylt-art-deco', name: 'Art Deco – namnskylt', category: 'namnbrickor-skyltar',
+      price: 0, specificationsPending: true, dimensions: { width: 0, height: 0, depth: 0 } },
+    related: [],
+  });
+  vi.mocked(sendQuoteInquiry).mockClear();
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/egen-print?offert=1&produkt=namnskylt-art-deco']}><CustomOrderPage /></MemoryRouter>);
+  expect(await screen.findByText(/Skriv önskat namn eller annan text i beskrivningen nedan/)).toBeVisible();
+  expect(await screen.findByText('Art Deco – namnskylt')).toBeVisible();
+  const description = screen.getByLabelText('Vad vill du ha hjälp med? *');
+  expect(description).toHaveAccessibleDescription(/Skriv önskat namn/);
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Test');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.type(description, 'Önskat namn: Åsa');
+  await user.type(screen.getByLabelText('Höjd (mm) *'), '60');
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '100');
+  await user.type(screen.getByLabelText('Djup (mm) *'), '15');
+  await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
+  expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
+  const sent = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
+  expect(sent.get('description')).toContain('Art Deco – namnskylt');
+  expect(sent.get('description')).toContain('Önskat namn: Åsa');
+});

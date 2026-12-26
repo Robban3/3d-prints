@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { TextAreaField, TextField } from '../components/Field';
 import { PageHeader } from '../components/PageHeader';
+import { nameSignSlugs } from '../lib/productAvailability';
 import { ApiError, fetchProduct, sendQuoteInquiry } from '../lib/api';
 import type { Product } from '../types';
 
@@ -47,6 +48,7 @@ export function QuoteInquiry() {
 }
 
 function QuoteForm({ slug, sizeId }: { slug: string; sizeId: string }) {
+  const personalizedSign = (nameSignSlugs as readonly string[]).includes(slug);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -178,8 +180,10 @@ function QuoteForm({ slug, sizeId }: { slug: string; sizeId: string }) {
                 {productUnavailable && <p className="notice" role="status">Produktuppgifterna kunde inte hämtas. Beskriv produkten och ange önskade mått nedan.</p>}
                 <TextField name="name" label="Namn" autoComplete="name" required showRequiredIndicator maxLength={120} error={fields.name} />
                 <TextField name="email" label="E-post" type="email" autoComplete="email" required showRequiredIndicator maxLength={254} error={fields.email} />
+                {personalizedSign && <p className="field-hint" id="sign-text-hint">Skriv önskat namn eller annan text i beskrivningen nedan. Namnet på produktbilden är bara ett exempel.</p>}
                 <TextAreaField
                   name="description"
+                  aria-describedby={personalizedSign ? 'sign-text-hint' : undefined}
                   label="Vad vill du ha hjälp med?"
                   placeholder="Beskriv delen, antal och hur den ska användas."
                   value={draft.description}

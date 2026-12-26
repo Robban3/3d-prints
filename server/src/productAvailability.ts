@@ -23,6 +23,12 @@ export const clickerSlugs = [
   'klicker-kraken', 'klicker-mini-arcade', 'klicker-meteor-core', 'klicker-astro-pod', 'klicker-espresso-shot',
 ] as const;
 const clickerOrderSlugs = new Set<string>(clickerSlugs);
+export const nameSignSlugs = [
+  'namnskylt-silverlook-vardbricka', 'namnskylt-art-deco', 'namnskylt-arkitektonisk', 'namnskylt-organisk', 'namnskylt-fjall',
+  'namnskylt-drake', 'namnskylt-futuristisk', 'namnskylt-sidenband', 'namnskylt-kugghjul', 'namnskylt-japansk',
+] as const;
+const nameSignQuoteSlugs = new Set<string>(nameSignSlugs);
+
 
 type AvailabilityProduct = { category?: string; slug?: string; price?: number };
 
@@ -36,5 +42,6 @@ export function isMadeToOrderProduct(product: AvailabilityProduct): boolean {
 /** Products in these categories otherwise require a custom quote. */
 export function isQuoteOnlyProduct(product: AvailabilityProduct): boolean {
   return product.category === 'specialbestallningar' ||
+    (typeof product.slug === 'string' && nameSignQuoteSlugs.has(product.slug)) ||
     ((product.slug === helixSlug || product.category === 'nyar' || (typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug))) && !isMadeToOrderProduct(product));
 }

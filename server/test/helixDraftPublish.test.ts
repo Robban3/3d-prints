@@ -1,3 +1,4 @@
+import { nameSignUpdateId } from '../src/nameSignUpdate.ts';
 import { strict as assert } from 'node:assert';
 import { it } from 'node:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -43,7 +44,7 @@ const fixture = () => ({
   categories: structuredClone(categories),
   materials: structuredClone(materials),
   qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, newYearBowlUpdateId, helixUpdateId, clickerUpdateId, 'older-seller-update'],
+  appliedUpdates: [categoryUpdateId, nameSignUpdateId, newYearBowlUpdateId, helixUpdateId, clickerUpdateId, 'older-seller-update'],
 });
 
 it('publishes the exact hidden 1kr draft with the existing identity, approved price, estimated time and both photos', () => {

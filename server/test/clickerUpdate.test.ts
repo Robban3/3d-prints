@@ -1,3 +1,4 @@
+import { nameSignUpdateId } from '../src/nameSignUpdate.ts';
 import { strict as assert } from 'node:assert';
 import { it } from 'node:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -20,7 +21,7 @@ const fixture = () => ({
   categories: structuredClone(categories),
   materials: structuredClone(materials),
   qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, newYearBowlUpdateId, helixUpdateId, 'older-seller-update'],
+  appliedUpdates: [categoryUpdateId, nameSignUpdateId, newYearBowlUpdateId, helixUpdateId, 'older-seller-update'],
 });
 
 it('adds exactly the ten selected clickers with their own image and no guessed specs or stock', () => {

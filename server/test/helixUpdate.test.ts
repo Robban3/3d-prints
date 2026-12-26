@@ -1,3 +1,4 @@
+import { nameSignUpdateId } from '../src/nameSignUpdate.ts';
 import { clickerUpdateId } from '../src/clickerUpdate.ts';
 import { strict as assert } from 'node:assert';
 import { it } from 'node:test';
@@ -20,7 +21,7 @@ const fixture = () => ({
   categories: structuredClone(categories),
   materials: structuredClone(materials),
   qualities: structuredClone(qualities),
-  appliedUpdates: [categoryUpdateId, clickerUpdateId, newYearBowlUpdateId, 'older-seller-update'],
+  appliedUpdates: [categoryUpdateId, nameSignUpdateId, clickerUpdateId, newYearBowlUpdateId, 'older-seller-update'],
 });
 
 it('adds only the approved Helix listing, with approved price and approximate production duration without invented stock or measurements', () => {
