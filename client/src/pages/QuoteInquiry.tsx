@@ -82,6 +82,7 @@ export function QuoteInquiry() {
               </>
             ) : (
               <form className="stack" style={{ gap: 18 }} onSubmit={submit}>
+                <TextField name="name" label="Namn" autoComplete="name" required maxLength={120} error={fields.name} />
                 <TextField name="email" label="E-post" type="email" autoComplete="email" required maxLength={254} error={fields.email} />
                 <TextAreaField
                   name="description"

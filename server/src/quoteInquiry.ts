@@ -36,7 +36,7 @@ async function photoFormat(photo: Express.Multer.File): Promise<'png' | 'jpeg' |
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 5, files: 5, parts: 11 },
+  limits: { fileSize: 8 * 1024 * 1024, fieldSize: 12 * 1024, fields: 6, files: 5, parts: 12 },
 }).fields([{ name: 'model', maxCount: 1 }, ...photoViews.map(({ field }) => ({ name: field, maxCount: 1 }))]);
 const limit = rateLimit({
   name: 'quote-inquiry',
@@ -65,11 +65,14 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
     res.status(400).json({ error: 'Formuläret eller filen kunde inte läsas. Försök igen.' });
   });
 }, async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';
   const files = req.files as Record<string, Express.Multer.File[]> | undefined;
   const file = files?.model?.[0];
   const fields: Record<string, string> = {};
+  if (!name || name.length > 120 || /[\x00-\x1f\x7f]/.test(name))
+    fields.name = 'Ange ditt namn (högst 120 tecken).';
   if (email.length > 254 || !/^[^\s@<>,;:"()\\]+@[^\s@<>,;:"()\\]+\.[^\s@<>,;:"()\\]{2,}$/.test(email))
     fields.email = 'Ange en giltig e-postadress.';
   if (description.length < 10 || description.length > 2000)
@@ -119,6 +122,7 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
   ];
   const body = [
     `<p style="margin:0 0 20px">${notice}</p>`,
+    `<p style="margin:0 0 16px"><strong>Kundens namn</strong><br>${escapeMail(name)}</p>`,
     `<p style="margin:0 0 16px"><strong>Kundens e-post</strong><br>${escapeMail(email)}</p>`,
     `<p style="margin:0 0 16px"><strong>Beskrivning</strong><br>${escapeMail(description).replace(/\r\n?|\n/g, '<br>')}</p>`,
     `<p style="margin:0 0 16px"><strong>Önskade mått</strong><br>${escapeMail(dimensionText)}</p>`,
@@ -131,7 +135,7 @@ quoteInquiry.post('/quote-inquiries', limit, (req, res, next) => {
       ...(to.toLowerCase() !== OWNER_NOTIFICATION_EMAIL ? { cc: OWNER_NOTIFICATION_EMAIL } : {}),
       replyTo: email,
       subject: title,
-      text: `${notice}\n\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\nÖnskade mått: ${dimensionText}\n\n3D-fil: ${model}\n\nReferensbilder:\n${views.join('\n')}\n\nSvara på det här mejlet för att kontakta kunden.`,
+      text: `${notice}\n\nKundens namn: ${name}\nKundens e-post: ${email}\n\nBeskrivning:\n${description}\n\nÖnskade mått: ${dimensionText}\n\n3D-fil: ${model}\n\nReferensbilder:\n${views.join('\n')}\n\nSvara på det här mejlet för att kontakta kunden.`,
       html: mailLayout('OFFERTFÖRFRÅGAN', title, body, undefined, { internal: true }),
       ...(attachments.length ? { attachments } : {}),
     }, { htmlPreview: true });

@@ -29,6 +29,7 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     const url = `http://127.0.0.1:${address.port}/api/quote-inquiries`;
     const form = (email = 'kund@example.test') => {
       const data = new FormData();
+      data.set('name', 'Anna Andersson');
       data.set('email', email);
       data.set('description', 'Behöver två prototyper.');
       data.set('height', '150');
@@ -42,6 +43,7 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     assert.equal(noFile.headers.get('cache-control'), 'private, no-store');
 
     const withFile = form();
+    withFile.set('name', 'Anna & Erik');
     withFile.set('description', 'En prototyp <med kant>.\nTack & hej!');
     withFile.set('model', new Blob(['solid quote-test\nendsolid quote-test']), 'prototyp.stl');
     const attached = await fetch(url, { method: 'POST', body: withFile });
@@ -62,6 +64,10 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
     assert.ok(decoded.every(text =>
       text.includes('Önskade mått: Höjd: 150 mm, Bredd: 120 mm, Djup: 12,5 mm') &&
       text.includes('<strong>Önskade mått</strong><br>Höjd: 150 mm, Bredd: 120 mm, Djup: 12,5 mm')));
+    assert.ok(decoded.some(text => text.includes('Kundens namn: Anna Andersson') &&
+      text.includes('<strong>Kundens namn</strong><br>Anna Andersson')));
+    assert.ok(decoded.some(text => text.includes('Kundens namn: Anna & Erik') &&
+      text.includes('<strong>Kundens namn</strong><br>Anna &amp; Erik')));
     assert.ok(decoded.some(text => text.includes('Behöver två prototyper.') && text.includes('Ingen fil bifogad')));
     assert.ok(decoded.some(text => text.includes('En prototyp &lt;med kant&gt;.<br>Tack &amp; hej!')));
     assert.ok(messages.some(text => text.includes('multipart/mixed') && text.includes('prototyp.stl')));
@@ -137,6 +143,18 @@ test('offertförfrågningar hamnar i Formlabbs utkorg utan adress, med eller uta
       });
       assert.equal(response.status, 400, field);
       assert.ok((await response.json() as { fields: Record<string, string> }).fields[field]);
+    }
+    assert.deepEqual(await readdir(path), beforeInvalidDimensions);
+
+    for (const value of [undefined, '   ', 'x'.repeat(121), 'Anna\nErik']) {
+      const invalidName = form();
+      if (value === undefined) invalidName.delete('name');
+      else invalidName.set('name', value);
+      const response = await fetch(url, {
+        method: 'POST', body: invalidName, headers: { 'X-Forwarded-For': '192.0.2.5' },
+      });
+      assert.equal(response.status, 400);
+      assert.ok((await response.json() as { fields: Record<string, string> }).fields.name);
     }
     assert.deepEqual(await readdir(path), beforeInvalidDimensions);
 
