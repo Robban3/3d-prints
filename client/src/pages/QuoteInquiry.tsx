@@ -82,25 +82,26 @@ export function QuoteInquiry() {
               </>
             ) : (
               <form className="stack" style={{ gap: 18 }} onSubmit={submit}>
-                <TextField name="name" label="Namn" autoComplete="name" required maxLength={120} error={fields.name} />
-                <TextField name="email" label="E-post" type="email" autoComplete="email" required maxLength={254} error={fields.email} />
+                <TextField name="name" label="Namn" autoComplete="name" required showRequiredIndicator maxLength={120} error={fields.name} />
+                <TextField name="email" label="E-post" type="email" autoComplete="email" required showRequiredIndicator maxLength={254} error={fields.email} />
                 <TextAreaField
                   name="description"
                   label="Vad vill du ha hjälp med?"
                   placeholder="Beskriv delen, antal och hur den ska användas."
                   required
+                  showRequiredIndicator
                   minLength={10}
                   maxLength={2000}
                   rows={5}
                   error={fields.description}
                 />
                 <fieldset className="stack" style={{ minWidth: 0, border: 0, margin: 0, padding: 0, gap: 12 }}>
-                  <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Önskade mått (obligatoriskt)</legend>
+                  <legend style={{ fontWeight: 700, padding: 0, marginBottom: 8 }}>Önskade mått</legend>
                   <p className="dim">Ange ungefärliga yttermått i millimeter (mm). 15 cm = 150 mm.</p>
                   <div className="grid-3">
                     {dimensionFields.map(([name, label]) => (
                       <TextField key={name} name={name} label={label} type="number" inputMode="decimal"
-                        min={0.1} max={100000} step="any" required error={fields[name]} />
+                        min={0.1} max={100000} step="any" required showRequiredIndicator error={fields[name]} />
                     ))}
                   </div>
                 </fieldset>

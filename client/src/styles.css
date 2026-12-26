@@ -1279,6 +1279,10 @@ textarea {
   font-weight: 600;
   color: var(--text-muted);
 }
+.field-required-star {
+  color: var(--danger);
+  font-weight: 700;
+}
 .field input,
 .field select,
 .field textarea,

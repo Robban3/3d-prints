@@ -17,12 +17,12 @@ it('går från beställningssidan till det korta offertformuläret och skickar u
   expect(screen.getByRole('button', { name: 'Skicka beställning' })).toBeInTheDocument();
   await user.click(screen.getByRole('link', { name: 'Få prisförslag' }));
   expect(screen.queryByLabelText('Gatuadress')).not.toBeInTheDocument();
-  await user.type(screen.getByLabelText('Namn'), 'Anna Andersson');
-  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
-  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag behöver printa två delar.');
-  await user.type(screen.getByLabelText('Höjd (mm)'), '150');
-  await user.type(screen.getByLabelText('Bredd (mm)'), '120');
-  await user.type(screen.getByLabelText('Djup (mm)'), '12.5');
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Andersson');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med? *'), 'Jag behöver printa två delar.');
+  await user.type(screen.getByLabelText('Höjd (mm) *'), '150');
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '120');
+  await user.type(screen.getByLabelText('Djup (mm) *'), '12.5');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
   expect(Array.from(vi.mocked(sendQuoteInquiry).mock.calls[0]![0].entries())).toEqual([
@@ -40,16 +40,16 @@ it('skickar valda referensbilder i separata fält och låter övriga vinklar var
   expect(screen.getByRole('group', { name: 'Referensbilder (valfritt)' })).toBeInTheDocument();
   expect(screen.getByLabelText('Bakifrån')).toBeInTheDocument();
   expect(screen.getByLabelText('Vänster')).toBeInTheDocument();
-  await user.type(screen.getByLabelText('Namn'), 'Anna Andersson');
-  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
-  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag vill modellera delen från bilder.');
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Andersson');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med? *'), 'Jag vill modellera delen från bilder.');
   const front = new File(['bild'], 'front.png', { type: 'image/png' });
   const right = new File(['bild'], 'right.jpg', { type: 'image/jpeg' });
   await user.upload(screen.getByLabelText('Framifrån'), front);
   await user.upload(screen.getByLabelText('Höger'), right);
-  await user.type(screen.getByLabelText('Höjd (mm)'), '150');
-  await user.type(screen.getByLabelText('Bredd (mm)'), '120');
-  await user.type(screen.getByLabelText('Djup (mm)'), '12.5');
+  await user.type(screen.getByLabelText('Höjd (mm) *'), '150');
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '120');
+  await user.type(screen.getByLabelText('Djup (mm) *'), '12.5');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
   const data = vi.mocked(sendQuoteInquiry).mock.lastCall![0];
@@ -64,9 +64,9 @@ it('kräver positiva värden för höjd, bredd och djup innan formuläret kan sk
   vi.mocked(sendQuoteInquiry).mockClear();
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/egen-print?offert=1']}><CustomOrderPage /></MemoryRouter>);
-  await user.type(screen.getByLabelText('Namn'), 'Anna Andersson');
-  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
-  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag behöver en reservdel.');
+  await user.type(screen.getByLabelText('Namn *'), 'Anna Andersson');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med? *'), 'Jag behöver en reservdel.');
   const height = screen.getByRole('spinbutton', { name: 'Höjd (mm)' });
   const width = screen.getByRole('spinbutton', { name: 'Bredd (mm)' });
   const depth = screen.getByRole('spinbutton', { name: 'Djup (mm)' });
@@ -94,18 +94,37 @@ it('kräver kundens namn före inskick', async () => {
   vi.mocked(sendQuoteInquiry).mockClear();
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={['/egen-print?offert=1']}><CustomOrderPage /></MemoryRouter>);
-  const name = screen.getByLabelText('Namn');
+  const name = screen.getByLabelText('Namn *');
   expect(name).toBeRequired();
   expect(name).toBeInvalid();
-  await user.type(screen.getByLabelText('E-post'), 'kund@example.test');
-  await user.type(screen.getByLabelText('Vad vill du ha hjälp med?'), 'Jag behöver en reservdel.');
-  await user.type(screen.getByLabelText('Höjd (mm)'), '150');
-  await user.type(screen.getByLabelText('Bredd (mm)'), '120');
-  await user.type(screen.getByLabelText('Djup (mm)'), '12.5');
+  await user.type(screen.getByLabelText('E-post *'), 'kund@example.test');
+  await user.type(screen.getByLabelText('Vad vill du ha hjälp med? *'), 'Jag behöver en reservdel.');
+  await user.type(screen.getByLabelText('Höjd (mm) *'), '150');
+  await user.type(screen.getByLabelText('Bredd (mm) *'), '120');
+  await user.type(screen.getByLabelText('Djup (mm) *'), '12.5');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(sendQuoteInquiry).not.toHaveBeenCalled();
   await user.type(name, 'Anna Andersson');
   await user.click(screen.getByRole('button', { name: 'Skicka förfrågan' }));
   expect(await screen.findByText('Vi återkommer till din e-postadress. Ingen beställning har lagts.')).toBeInTheDocument();
   expect(vi.mocked(sendQuoteInquiry).mock.lastCall![0].get('name')).toBe('Anna Andersson');
+});
+
+it('visar stjärna och Obligatoriskt under exakt de sex obligatoriska offertfälten', () => {
+  render(<MemoryRouter initialEntries={['/egen-print?offert=1']}><CustomOrderPage /></MemoryRouter>);
+  const names = ['Namn', 'E-post', 'Vad vill du ha hjälp med?', 'Höjd (mm)', 'Bredd (mm)', 'Djup (mm)'];
+  expect(screen.getAllByText('Obligatoriskt')).toHaveLength(names.length);
+  for (const name of names) {
+    const field = screen.getByLabelText(name + ' *');
+    expect(field).toBeRequired();
+    expect(field).toHaveAccessibleName(name);
+    expect(field).toHaveAccessibleDescription('Obligatoriskt');
+    expect(field.nextElementSibling).toHaveTextContent('Obligatoriskt');
+    expect(field.previousElementSibling?.querySelector('[aria-hidden="true"]')).toHaveTextContent('*');
+  }
+  for (const name of ['3D-fil (valfritt)', 'Framifrån', 'Bakifrån', 'Vänster', 'Höger']) {
+    const field = screen.getByLabelText(name);
+    expect(field).not.toBeRequired();
+    expect(field).not.toHaveAccessibleDescription('Obligatoriskt');
+  }
 });
