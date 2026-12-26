@@ -50,7 +50,7 @@ it('adds exactly the ten selected other signs without guessed prices, stock or s
     assert.match(product.description, /ingår bara om det uttryckligen avtalas/);
     assert.ok(product.image?.url.startsWith('/images/catalog-seed/'));
     assert.equal(isQuoteOnlyProduct(product), true);
-    assert.equal(isQuoteOnlyProduct({ ...product, price: 199 }), true);
+    assert.equal(isQuoteOnlyProduct({ ...product, price: 199 }), false);
     assert.equal(isMadeToOrderProduct(product), false);
   }
   assert.match(listings[0]!.description, /24B och Lindgatan är exempel/);
@@ -83,7 +83,7 @@ it('preserves existing seller designs and drafts, rejects collisions, and never 
   assert.equal(updateOtherSigns(collision), collision);
 });
 
-it('persists ten quote-only products with a backup and preserves future administrative changes', async () => {
+it('persists ten products with owner-approved pricing with a backup and preserves future administrative changes', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'formlabb-other-signs-'));
   const keys = ['CATALOG_STORE', 'ARTICLE_STORE'] as const;
   const previous = keys.map(key => process.env[key]);
@@ -99,13 +99,17 @@ it('persists ten quote-only products with a backup and preserves future administ
     assert.equal(new Set(listings.map(p => p.articleNumber)).size, 10);
     const listing = listings[0]!;
     await assert.rejects(() => parseOrderLines([{ productId: listing.id, quantity: 1, unitPrice: 1 }]), (error: unknown) =>
-      error instanceof ValidationError && Object.values(error.fields).some(message => message.includes('via offert')));
+      error instanceof ValidationError && Object.keys(error.fields).some(message => message.endsWith('.personalization')));
+    const lines = await parseOrderLines([{ productId: listing.id, quantity: 1, personalization:'24B / Lindgatan' }]);
+    assert.equal(lines[0]?.unitPrice, 179);
+    assert.equal(lines[0]?.madeToOrder, true);
+    assert.equal(lines[0]?.personalization, '24B / Lindgatan');
     const backupPath = path + '.before-ovriga-skyltar-2026-12-26.json';
     assert.deepEqual(JSON.parse(await readFile(backupPath, 'utf8')), prior);
     const options = { categoryIds: prior.categories.map(c => c.id), materialIds: prior.materials.map(m => m.id) };
     const edited = await updateProduct(listing.id, parseProductInput({ ...listing, price: 199, tagline: 'Ny text från säljaren' }, options));
     assert.equal(edited.image?.url, listing.image?.url);
-    assert.equal(isQuoteOnlyProduct(edited), true);
+    assert.equal(isQuoteOnlyProduct(edited), false);
     resetCatalogCache();
     assert.equal((await allProducts()).find(product => product.id === listing.id)?.tagline, 'Ny text från säljaren');
     assert.equal((await allProducts()).find(product => product.id === listing.id)?.price, 199);

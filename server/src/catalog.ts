@@ -12,6 +12,7 @@ import { updateHelix, publishHelixDraft } from './helixUpdate.ts';
 import { updateClickers, updateClickerPrices } from './clickerUpdate.ts';
 import { updateNameSigns } from './nameSignUpdate.ts';
 import { updateOtherSigns } from './otherSignUpdate.ts';
+import { updateSignPrices } from './signPriceUpdate.ts';
 import { updateSignHierarchy } from './signCategoryUpdate.ts';
 
 /**
@@ -181,6 +182,17 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(otherSignUpdate);
+  }
+  const signPriceUpdate = updateSignPrices(cache!);
+  if (signPriceUpdate !== cache) {
+    const backup = `${CATALOG_FILE()}.before-sign-prices-2026-12-26.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(signPriceUpdate);
   }
   // Unify older catalog spelling, including catalogs already stored in R2.
   const products = await identifyProducts(cache!.products.map((product) =>

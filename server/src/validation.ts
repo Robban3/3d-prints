@@ -2,7 +2,7 @@ import { findMaterial, findQuality } from './catalog.ts';
 import { QUOTE_LIMITS } from './pricing.ts';
 import type { CustomQuoteRequest, CustomerDetails, OrderLine } from './types.ts';
 import { findProduct } from './catalog.ts';
-import { isQuoteOnlyProduct, isMadeToOrderProduct } from './productAvailability.ts';
+import { isQuoteOnlyProduct, isMadeToOrderProduct, isPersonalizedSign, normalizeSignText, signTextError } from './productAvailability.ts';
 import { productPrice } from './productPrice.ts';
 import { productArticle } from './articles.ts';
 
@@ -111,6 +111,11 @@ export async function parseOrderLines(input: unknown): Promise<OrderLine[]> {
         errors[`lines.${index}.personalization`] = `Ange namn på ${product.slug === 'julkula-med-namn' ? 'julkulan' : product.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}: 1–24 tecken, med bokstäver, mellanslag, bindestreck eller apostrof.`;
         continue;
       }
+    }
+    if (isPersonalizedSign(product.slug)) {
+      personalization = normalizeSignText(text(raw.personalization));
+      const error = signTextError(personalization);
+      if (error) { errors[`lines.${index}.personalization`] = error; continue; }
     }
     if (product.slug === 'var-forsta-jul') {
       personalization = (raw.personalization === undefined ? 'Vår första / jul' : text(raw.personalization)).normalize('NFC').replace(/\s+/g, ' ');

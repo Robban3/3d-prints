@@ -9,7 +9,7 @@ import type { Product } from '../types';
 import { formatPrice } from '../lib/format';
 import { productPrice } from '../lib/productPrice';
 import { ProductPrice } from './ProductPrice';
-import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor, isPersonalizedSign } from '../lib/productAvailability';
 
 export function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
@@ -25,7 +25,7 @@ export function ProductCard({ product }: { product: Product }) {
   }, [added]);
 
   function quickAdd(buyNow = false) {
-    if (comingSoon || quoteOnly || requiresPersonalName(product.slug) || product.slug === 'var-forsta-jul') return;
+    if (comingSoon || quoteOnly || (requiresPersonalName(product.slug) || isPersonalizedSign(product.slug)) || product.slug === 'var-forsta-jul') return;
     // Snabbköpet lägger till standardvarianten; färg och storlek ändras på produktsidan.
     add({
       productId: product.id,
@@ -65,7 +65,7 @@ export function ProductCard({ product }: { product: Product }) {
               <Link to={productInquiryPathFor(product)} aria-label={`Begär offert för ${product.name}`}>Begär offert →</Link>
             </div>
           ) : <ProductPrice product={product} delta={product.sizes?.[0]?.priceDelta ?? 0} />}
-          {madeToOrder ? (requiresPersonalName(product.slug) ? <Link className="btn nyar-buy" to={`/produkter/${product.slug}`}>Köp nu</Link> : <button type="button" className="btn nyar-buy" onClick={() => quickAdd(true)}>Köp nu</button>) : !comingSoon && !quoteOnly && ((requiresPersonalName(product.slug) || product.slug === 'var-forsta-jul') ? (
+          {madeToOrder ? ((requiresPersonalName(product.slug) || isPersonalizedSign(product.slug)) ? <Link className="btn nyar-buy" to={`/produkter/${product.slug}`}>Köp nu</Link> : <button type="button" className="btn nyar-buy" onClick={() => quickAdd(true)}>Köp nu</button>) : !comingSoon && !quoteOnly && (((requiresPersonalName(product.slug) || isPersonalizedSign(product.slug)) || product.slug === 'var-forsta-jul') ? (
             <Link className="add-btn" to={`/produkter/${product.slug}`} aria-label={`Välj personlig text till ${product.name}`}>
               <Icon name="bag" size={17} />
             </Link>

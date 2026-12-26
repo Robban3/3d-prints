@@ -1,3 +1,4 @@
+import { isPersonalizedSign, signTextError } from '../lib/productAvailability';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CustomerForm } from '../components/CustomerForm';
@@ -46,7 +47,7 @@ export function CheckoutPage() {
 
   // Beloppet i Klarnas widget måste följa varukorgen, så sessionen görs om när
   // innehållet ändras.
-  const missingNames = items.some(item => requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? '')));
+  const missingNames = items.some(item => isPersonalizedSign(item.slug) ? Boolean(signTextError(item.personalization ?? '')) : requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? '')));
   const cartKey = items.map((item) => `${item.key}x${item.quantity}`).join('|');
   useEffect(() => {
     if (items.length === 0 || missingNames) return;
@@ -90,7 +91,7 @@ export function CheckoutPage() {
   }, [cartKey, refresh, missingNames]);
 
   if (missingNames) {
-    return <><PageHeader title="Välj namn först" text="En personlig produkt saknar ett giltigt namn." /><section className="section"><div className="container center"><Link className="btn btn-lg" to="/varukorg">Tillbaka till varukorgen</Link></div></section></>;
+    return <><PageHeader title={items.some(item=>isPersonalizedSign(item.slug)) ? "Välj personlig text först" : "Välj namn först"} text={items.some(item=>isPersonalizedSign(item.slug)) ? "En personlig produkt saknar giltig text." : "En personlig produkt saknar ett giltigt namn."} /><section className="section"><div className="container center"><Link className="btn btn-lg" to="/varukorg">Tillbaka till varukorgen</Link></div></section></>;
   }
 
   if (items.length === 0) {
@@ -210,7 +211,7 @@ export function CheckoutPage() {
                     <span className="dim" style={{ fontSize: '0.82rem' }}>
                       {item.color}
                       {item.size ? ` · ${item.size}` : ''}
-                      {item.personalization && <><br />{item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></>}
+                      {item.personalization && <><br />{(('slug' in item && isPersonalizedSign(item.slug)) || item.productId.startsWith('p-skylt-') || item.productId.startsWith('p-namnskylt-') || item.personalization.includes(' / ')) ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></>}
                     </span>
                   </span>
                   <span>{formatPrice(item.unitPrice * item.quantity)}</span>

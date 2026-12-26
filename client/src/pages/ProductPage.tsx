@@ -1,4 +1,4 @@
-import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor, helixSlug } from '../lib/productAvailability';
+import { isComingSoonProduct, isQuoteOnlyProduct, isMadeToOrderProduct, productInquiryPathFor, helixSlug, isPersonalizedSign, signTextError, normalizeSignText, SIGN_TEXT_MAX } from '../lib/productAvailability';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
@@ -109,9 +109,10 @@ export function ProductPage() {
   const greeting = product.slug === 'var-forsta-jul';
   const bauble = product.slug === 'julkula-med-namn';
   const signature = product.slug === 'nyar-personlig-bordsplacering';
-  const personalized = requiresPersonalName(product.slug) || greeting;
-  const personalText = greeting ? `${normalizeOrnamentName(personalization)} / ${normalizeOrnamentName(secondLine)}` : normalizeOrnamentName(personalization);
-  const nameError = personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : signature ? 'namnstället' : 'ornamentet') ?? null : null;
+  const sign = isPersonalizedSign(product.slug);
+  const personalized = requiresPersonalName(product.slug) || greeting || sign;
+  const personalText = greeting ? `${normalizeOrnamentName(personalization)} / ${normalizeOrnamentName(secondLine)}` : sign ? normalizeSignText(personalization) : normalizeOrnamentName(personalization);
+  const nameError = sign ? signTextError(personalization) : personalized ? greeting ? ornamentGreetingError(personalText) : ornamentNameError(personalization)?.replace('ornamentet', bauble ? 'julkulan' : signature ? 'namnstället' : 'ornamentet') ?? null : null;
 
   const maxQuantity = madeToOrder ? 99 : Math.max(1, Math.min(99, product.stock));
   const canBuy = !comingSoon && !quoteOnly && (madeToOrder || product.stock > 0);
@@ -252,9 +253,9 @@ export function ProductPage() {
                 {madeToOrder && <p className="notice">{product.slug === helixSlug ? 'Produktbild baserad på foto av utskrivet exemplar, med digital studiobakgrund.' : 'Produktbilden är en designvisualisering.'} Slutliga specifikationer bekräftas före produktion.</p>}
                 {personalized && (
                   <div className="ornament-name-field">
-                    <label className="field-label" htmlFor="ornament-name">{greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : signature ? 'Namn på namnstället' : 'Namn på ornamentet'}</label>
+                    <label className="field-label" htmlFor="ornament-name">{sign ? 'Önskad text på skylten' : greeting ? 'Text på övre raden' : bauble ? 'Namn på julkulan' : signature ? 'Namn på namnstället' : 'Namn på ornamentet'}</label>
                     <input id="ornament-name" className="input" type="text" value={personalization}
-                      maxLength={ORNAMENT_NAME_MAX_LENGTH} placeholder={greeting ? 'Vår första' : 'Till exempel Emma'}
+                      maxLength={sign ? SIGN_TEXT_MAX : ORNAMENT_NAME_MAX_LENGTH} placeholder={sign ? 'Till exempel 24B / Lindgatan' : greeting ? 'Vår första' : 'Till exempel Emma'}
                       autoComplete="off" spellCheck={false} required
                       aria-invalid={nameTouched && Boolean(nameError)}
                       aria-describedby={nameTouched && nameError ? 'ornament-name-error' : 'ornament-name-hint'}
@@ -264,9 +265,10 @@ export function ProductPage() {
                       <input id="ornament-second-line" className="input" type="text" value={secondLine} maxLength={ORNAMENT_NAME_MAX_LENGTH}
                         autoComplete="off" spellCheck={false} required placeholder="jul"
                         onBlur={() => setNameTouched(true)} onChange={event => { setSecondLine(event.target.value); setAdded(false); }} /></div>}
-                    <p id="ornament-name-hint" className="field-hint">{signature ? 'Ange önskat namn.' : 'Förhandsvisningen uppdateras när du skriver.'} Högst {ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.{(bauble || signature) && ' Lägg varje önskat namn i varukorgen separat.'}</p>
+                    <p id="ornament-name-hint" className="field-hint">{sign ? 'Ange texten så som den ska stå (separera rader med /).' : signature ? 'Ange önskat namn.' : 'Förhandsvisningen uppdateras när du skriver.'} Högst {sign ? SIGN_TEXT_MAX : ORNAMENT_NAME_MAX_LENGTH} tecken{greeting ? ' per rad' : ''}.{(bauble || signature) && ' Lägg varje önskat namn i varukorgen separat.'}</p>
+                    {sign && <p className="field-hint">För specialmått eller annan utformning: <Link to="/designa-skylt">Designa egen skylt</Link> eller <Link to={productInquiryPathFor(product)}>begär offert</Link>.</p>}
                     {nameTouched && nameError && <p id="ornament-name-error" className="field-error" role="alert">{nameError}</p>}
-                    {signature ? null : bauble ? <NameBaublePreview name={personalization} withYear={size?.id === 'med-artal' || size?.id === 'med-artal-med-malarpaket'} /> : <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />}
+                    {sign || signature ? null : bauble ? <NameBaublePreview name={personalization} withYear={size?.id === 'med-artal' || size?.id === 'med-artal-med-malarpaket'} /> : <NameOrnamentPreview name={personalization} secondLine={greeting ? secondLine : undefined} />}
                   </div>
                 )}
                 {product.colors.length > 1 && <div>

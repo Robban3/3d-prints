@@ -27,8 +27,8 @@ const { outputFiles } = await build({
         { ...base, id: 'nyar-quote', slug: 'nyar-glasunderlagg', category: 'nyar', price: 0, stock: 0 },
         { ...base, id: 'clicker-quote', slug: 'klicker-cyber-reactor', category: 'klickers', price: 0, stock: 0 },
         { ...base, id: 'clicker-buy', slug: 'klicker-drakogat', category: 'klickers', price: 99, stock: 0 },
-        { ...base, id: 'sign-quote', slug: 'namnskylt-art-deco', category: 'namnbrickor-skyltar', price: 0, stock: 0 },
-        { ...base, id: 'other-sign-quote', slug: 'skylt-husnummer', category: 'ovriga-skyltar', price: 0, stock: 0 },
+        { ...base, id: 'sign-quote', slug: 'namnskylt-art-deco', category: 'namnbrickor-skyltar', price: 149, stock: 0 },
+        { ...base, id: 'other-sign-quote', slug: 'skylt-husnummer', category: 'ovriga-skyltar', price: 179, stock: 0 },
         { ...base, id: 'hidden', slug: 'dold', category: 'klickers', published: false },
         { ...base, id: 'no-image', slug: 'utan-bild', image: undefined },
       ];

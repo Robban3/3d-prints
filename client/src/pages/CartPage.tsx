@@ -1,3 +1,4 @@
+import { isPersonalizedSign, signTextError } from '../lib/productAvailability';
 import { Link } from 'react-router';
 import { ProductImage } from '../components/ProductImage';
 import { requiresPersonalName, ornamentNameError } from '../lib/ornamentName';
@@ -15,7 +16,7 @@ export function CartPage() {
     freeThreshold: 699,
   };
   const shipping = subtotal >= shippingConfig.freeThreshold ? 0 : shippingConfig.fee;
-  const requiresName = (item: typeof items[number]) => requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
+  const requiresName = (item: typeof items[number]) => isPersonalizedSign(item.slug) ? Boolean(signTextError(item.personalization ?? '')) : requiresPersonalName(item.slug) && Boolean(ornamentNameError(item.personalization ?? ''));
   const missingNames = items.some(requiresName);
   const missingForFreeShipping = shippingConfig.freeThreshold - subtotal;
   const needsProduction = (item: typeof items[number]) => Boolean(item.madeToOrder || requiresPersonalName(item.slug) || item.personalization);
@@ -81,8 +82,8 @@ export function CartPage() {
                       /st
                     </p>
                     <p className="dim">{needsProduction(item) ? 'Tillverkas eller anpassas efter beställning – leveranstid bekräftas före produktion.' : 'Lagervara – skickas normalt inom 1–3 arbetsdagar.'}</p>
-                    {item.personalization && <p className="cart-personalization">{item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></p>}
-                    {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj namn på {item.slug === 'julkula-med-namn' ? 'julkulan' : item.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
+                    {item.personalization && <p className="cart-personalization">{isPersonalizedSign(item.slug) || item.personalization.includes(' / ') ? 'Text' : 'Namn'}: <strong>{item.personalization}</strong></p>}
+                    {requiresName(item) && <p className="notice"><Link to={`/produkter/${item.slug}`}>Välj text på {isPersonalizedSign(item.slug) ? 'skylten' : item.slug === 'julkula-med-namn' ? 'julkulan' : item.slug === 'nyar-personlig-bordsplacering' ? 'namnstället' : 'ornamentet'}</Link> och ersätt den här raden innan du går till kassan.</p>}
                     <div className="row">
                       <div className="qty">
                         <button
@@ -143,7 +144,7 @@ export function CartPage() {
                   Handla för {formatPrice(missingForFreeShipping)} till så bjuder vi på frakten.
                 </p>
               )}
-              {missingNames ? <p className="notice notice-error" role="alert">Välj namn för de personliga produkterna innan du går till kassan.</p> : <Link className="btn btn-block btn-lg" to="/kassa" style={{ marginTop: 18 }}>
+              {missingNames ? <p className="notice notice-error" role="alert">Välj text för de personliga produkterna innan du går till kassan.</p> : <Link className="btn btn-block btn-lg" to="/kassa" style={{ marginTop: 18 }}>
                 Till kassan
               </Link>}
               <p className="dim" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>

@@ -93,3 +93,28 @@ it('leder fast mobilköpknapp till namnvalet utan att lägga odekorerad vara i v
   expect(screen.getByRole('alert')).toHaveTextContent('Skriv namnet');
   expect(JSON.parse(screen.getByTestId('cart-items').textContent!)).toHaveLength(0);
 });
+
+
+it('kräver egen skylttext och för över två olika personliga skyltar med korrekt pris', async () => {
+  const sign = { ...product, id: 'p-skylt-husnummer', slug: 'skylt-husnummer', name: 'Klassiskt husnummer', category: 'ovriga-skyltar', stock: 0, price: 179 };
+  vi.mocked(fetchProduct).mockResolvedValue({ product: sign, related: [] });
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={['/produkter/skylt-husnummer']}><CartProvider><Routes><Route path="/produkter/:slug" element={<ProductPage />} /></Routes><CartProof /></CartProvider></MemoryRouter>);
+  const input = await screen.findByLabelText('Önskad text på skylten');
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Skriv texten');
+  expect(JSON.parse(screen.getByTestId('cart-items').textContent!)).toHaveLength(0);
+  await user.type(input, '24B / Lindgatan');
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  await user.clear(input); await user.type(input, '12 / Åvägen');
+  await user.click(screen.getByRole('button', { name: 'Lägg i varukorg' }));
+  const items = JSON.parse(screen.getByTestId('cart-items').textContent!);
+  expect(items.map((item: { personalization:string }) => item.personalization)).toEqual(['24B / Lindgatan', '12 / Åvägen']);
+  expect(items.every((item: { unitPrice: number; madeToOrder: boolean }) => item.unitPrice === 179 && item.madeToOrder)).toBe(true);
+  expect(screen.getByRole('link', {name:'Designa egen skylt'})).toHaveAttribute('href','/designa-skylt');
+});
+
+it('leder skyltkortets Köp nu till personliga textvalet', () => {
+  render(<MemoryRouter><CartProvider><ProductCard product={{ ...product, slug:'namnskylt-art-deco', category:'namnbrickor-skyltar', price:149, stock:0 }} /></CartProvider></MemoryRouter>);
+  expect(screen.getByRole('link',{name:'Köp nu'})).toHaveAttribute('href','/produkter/namnskylt-art-deco');
+});

@@ -33,6 +33,16 @@ export const otherSignSlugs = [
   'skylt-vagvisare', 'skylt-reserverat', 'skylt-menystall', 'skylt-verkstad', 'skylt-hemma-bast',
 ] as const;
 const otherSignQuoteSlugs = new Set<string>(otherSignSlugs);
+export function isPersonalizedSign(slug: string): boolean { return nameSignQuoteSlugs.has(slug) || otherSignQuoteSlugs.has(slug); }
+export const SIGN_TEXT_MAX = 48;
+export function normalizeSignText(value: string): string {return value.normalize('NFC').trim().replace(/\s+/gu, ' ');}
+export function signTextError(value: string): string | null {
+  const text = normalizeSignText(value);
+  if (!text) return 'Skriv texten som ska stå på skylten.';
+  if (text.length > SIGN_TEXT_MAX) return 'Texten får vara högst 48 tecken.';
+  if (!/^[\p{L}\p{M}\p{N} &'’.,!?/:()\u2190\u2192-]+$/u.test(text)) return 'Använd bokstäver, siffror och vanliga skiljetecken.';
+  return null;
+}
 
 
 
@@ -41,13 +51,14 @@ type AvailabilityProduct = { category?: string; slug?: string; price?: number };
 export function isMadeToOrderProduct(product: AvailabilityProduct): boolean {
   return ((product.category === 'nyar' && typeof product.slug === 'string' && newYearOrderSlugs.has(product.slug))
     || (product.category === 'kok' && product.slug === helixSlug)
-    || (product.category === 'klickers' && typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug)))
+    || (product.category === 'klickers' && typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug))
+    || (typeof product.slug === 'string' && ((product.category === 'namnbrickor-skyltar' && nameSignQuoteSlugs.has(product.slug)) || (product.category === 'ovriga-skyltar' && otherSignQuoteSlugs.has(product.slug)))))
     && typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0;
 }
 
 /** Products in these categories otherwise require a custom quote. */
 export function isQuoteOnlyProduct(product: AvailabilityProduct): boolean {
   return product.category === 'specialbestallningar' ||
-    (typeof product.slug === 'string' && (nameSignQuoteSlugs.has(product.slug) || otherSignQuoteSlugs.has(product.slug))) ||
+    (typeof product.slug === 'string' && isPersonalizedSign(product.slug) && !isMadeToOrderProduct(product)) ||
     ((product.slug === helixSlug || product.category === 'nyar' || (typeof product.slug === 'string' && clickerOrderSlugs.has(product.slug))) && !isMadeToOrderProduct(product));
 }
