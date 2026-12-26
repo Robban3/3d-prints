@@ -8,7 +8,7 @@ import type { Category, Material, Product, QualityLevel } from './types.ts';
 import { identifyProducts } from './articles.ts';
 import { updateShopCategories } from './categoryUpdate.ts';
 import { updateNewYearBowl } from './newYearBowlUpdate.ts';
-import { updateHelix } from './helixUpdate.ts';
+import { updateHelix, publishHelixDraft } from './helixUpdate.ts';
 import { updateClickers } from './clickerUpdate.ts';
 
 /**
@@ -108,6 +108,18 @@ async function loadCatalog(): Promise<CatalogFile> {
       await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
     }
     await persist(helixUpdate);
+  }
+  const helixDraftUpdate = publishHelixDraft(cache!);
+  if (helixDraftUpdate !== cache) {
+    // Preserve the exact pre-publication draft and all other catalog entries.
+    const backup = `${CATALOG_FILE()}.before-helix-existing-draft-publish.json`;
+    try { await readFile(backup, 'utf8'); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await mkdir(dirname(backup), { recursive: true });
+      await writeFile(backup, JSON.stringify(cache, null, 2), 'utf8');
+    }
+    await persist(helixDraftUpdate);
   }
   const clickerUpdate = updateClickers(cache!);
   if (clickerUpdate !== cache) {

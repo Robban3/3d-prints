@@ -84,3 +84,66 @@ export function updateHelix<T extends HelixCatalog>(catalog: T): T {
   };
   return { ...catalog, products: [...catalog.products, product], appliedUpdates };
 }
+
+export const helixDraftPublishUpdateId = 'shop-helix-fruktskal-existing-draft-2026-12-26';
+export const helixDraftArticleNumber = 'FL-P-0080';
+
+/**
+ * Owner approved publication of this exact pre-existing unpublished placeholder.
+ * The earlier additive migration intentionally skipped it. Never manufacture a
+ * duplicate, and never modify a listing that's since been published or edited
+ * into anything other than the confirmed placeholder.
+ */
+export function publishHelixDraft<T extends HelixCatalog>(catalog: T): T {
+  if (catalog.appliedUpdates?.includes(helixDraftPublishUpdateId)) return catalog;
+  if (!catalog.appliedUpdates?.includes(helixUpdateId)) return catalog;
+  const matches = catalog.products.filter(product => product.slug === helixSlug);
+  if (matches.length !== 1) return catalog;
+  const existing = matches[0]!;
+  if (existing.articleNumber !== helixDraftArticleNumber ||
+      catalog.products.filter(product => product.articleNumber === helixDraftArticleNumber).length !== 1 ||
+      existing.category !== 'kok' || existing.published !== false || existing.price !== 1 || existing.stock !== 0 ||
+      existing.specificationsPending !== true || existing.printTimeHours !== 0 || existing.weightGrams !== 0 ||
+      !existing.dimensions || [existing.dimensions.width, existing.dimensions.depth, existing.dimensions.height].some(value => value !== 0) ||
+      existing.image?.fileName.toLowerCase() !== 'img_0741.png' || existing.galleryImages?.length ||
+      (existing.discountPercent ?? 0) !== 0 || existing.sizes?.length) {
+    return catalog;
+  }
+  if (!catalog.categories.some(entry => entry.id === 'kok') ||
+      !catalog.materials.some(entry => entry.id === existing.material)) return catalog;
+
+  // Preserve the existing catalog material ID for internal continuity, without
+  // claiming any final material in the listing. Pending specs hide that field.
+  const input = parseProductInput({ ...draft, material: existing.material }, {
+    categoryIds: catalog.categories.map(entry => entry.id),
+    materialIds: catalog.materials.map(entry => entry.id),
+  });
+  const image = input.image;
+  if (!image) throw new Error('Helix produktbild saknas.');
+  // Only the specifically approved listing content is changed. Keep existing
+  // product ID, article family identity, review fields, featured flag, etc.
+  const updated: Product = {
+    ...existing,
+    name: input.name,
+    tagline: input.tagline,
+    description: input.description,
+    price: input.price,
+    published: true,
+    finish: input.finish,
+    specificationsPending: true,
+    productionEstimated: true,
+    productionNote: input.productionNote,
+    printTimeHours: input.printTimeHours,
+    dimensionsEstimated: false,
+    dimensionsNote: '',
+    colors: input.colors,
+    highlights: input.highlights,
+    image: { ...image, url: `/images/catalog-seed/${image.id}.webp` },
+    galleryImages: input.galleryImages?.map(photo => ({ ...photo, url: `/images/catalog-seed/${photo.id}.webp` })) ?? [],
+  };
+  return {
+    ...catalog,
+    products: catalog.products.map(product => product === existing ? updated : product),
+    appliedUpdates: [...catalog.appliedUpdates, helixDraftPublishUpdateId],
+  };
+}
